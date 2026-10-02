@@ -1,0 +1,1520 @@
+diff --git a/tools/loader-smoke/run-qemu.py b/tools/loader-smoke/run-qemu.py
+--- a/tools/loader-smoke/run-qemu.py
++++ b/tools/loader-smoke/run-qemu.py
+@@ -132,6 +132,11 @@
+ def main():
+     parser = argparse.ArgumentParser(description=__doc__)
+     parser.add_argument("--arch", choices=("aarch64", "riscv64"), default="aarch64")
++    parser.add_argument("--accel", choices=("tcg", "hvf"), default="tcg")
++    parser.add_argument("--cmdline", help="Override kernel command line for a bootstrap Environment fixture")
++    parser.add_argument("--qmp", type=Path, help="Dedicated QMP Unix socket for local display/input checks")
++    parser.add_argument("--input-devices", action="store_true", help="Add isolated virtio keyboard and tablet")
++    parser.add_argument("--sgfx-gl", action="store_true", help="Isolated native SGFX fixture with Cocoa GL and virgl GPU")
+     parser.add_argument("--kernel", type=Path, required=True, help="fresh Limine kernel ELF matching --arch")
+     parser.add_argument("--staging", type=Path, required=True, help="fixture root containing /init")
+     parser.add_argument("--output", type=Path, required=True, help="dedicated artifacts directory")
+@@ -139,6 +144,8 @@
+     parser.add_argument("--limine-cache", type=Path, help="optional existing Limine cache to copy locally")
+     parser.add_argument("--prepare-only", action="store_true", help="create boot artifacts without starting QEMU")
+     args = parser.parse_args()
++    if args.sgfx_gl and args.arch != "aarch64":
++        parser.error("--sgfx-gl fixture currently supports aarch64 only")
+     kernel, staging, output = (path.resolve() for path in (args.kernel, args.staging, args.output))
+     if not 0 < args.timeout < float("inf"):
+         parser.error("--timeout must be positive")
+@@ -158,12 +165,17 @@
+         if shutil.which(executable) is None:
+             parser.error(f"{executable} is missing; run inside the Scarlet development shell")
+     if args.arch == "aarch64":
+-        code = firmware(("SCARLET_EFI_CODE_ARM64_EL2", "SCARLET_EFI_CODE_ARM64"))
+-        variables = firmware(("SCARLET_EFI_VARS_ARM64_EL2", "SCARLET_EFI_VARS_ARM64"))
+-        machine = ["-machine", "virt,gic-version=3,acpi=off", "-cpu", "max", "-m", "2G"]
+-        boot_device = "virtio-blk-device,drive=boot,bus=virtio-mmio-bus.0"
+-        gpu_device = "virtio-gpu-device,bus=virtio-mmio-bus.3"
+-        console = "ttyAMA0"
++        if args.accel == "hvf":
++            code = firmware(("SCARLET_EFI_CODE_ARM64_HVF",))
++            variables = firmware(("SCARLET_EFI_VARS_ARM64_HVF",))
++        else:
++            code = firmware(("SCARLET_EFI_CODE_ARM64_EL2", "SCARLET_EFI_CODE_ARM64"))
++            variables = firmware(("SCARLET_EFI_VARS_ARM64_EL2", "SCARLET_EFI_VARS_ARM64"))
++        machine = ["-machine", "virt,gic-version=3,acpi=off", "-cpu",
++                   "host" if args.accel == "hvf" else "max", "-m", "2G"]
++        boot_device = "virtio-blk-pci,drive=boot,bus=pcie.0"
++        gpu_device = "virtio-gpu-gl-pci" if args.sgfx_gl else "virtio-gpu-pci"
++        console = "ttyS0"
+     else:
+         code = firmware(("SCARLET_EFI_CODE_RV64",))
+         variables = firmware(("SCARLET_EFI_VARS_RV64",))
+@@ -182,19 +194,27 @@
+     create_initramfs(staging, archive)
+     plugin_command = ["cargo-scarlet-plugin-limine", "--arch", args.arch, "--kernel", str(kernel),
+                       "--initramfs", str(archive), "--output", str(image),
+-                      "--cache-dir", str(cache), "--cmdline", f"console={console} init=/init"]
++                      "--cache-dir", str(cache), "--cmdline", args.cmdline or f"console={console} init=/init"]
+     with (output / "image-build.log").open("wb") as log:
+         subprocess.run(plugin_command, stdout=log, stderr=subprocess.STDOUT, check=True, timeout=180)
+     runtime_variables = output / "efi-vars.fd"
+     shutil.copyfile(variables, runtime_variables)
+     runtime_variables.chmod(0o600)
+-    command = [qemu, *machine, "-accel", "tcg", "-smp", "1", "-no-reboot",
+-               "-display", "none", "-monitor", "none", "-serial", "stdio",
++    command = [qemu, *machine, "-accel", args.accel, "-smp", "1", "-no-reboot",
++               "-display", "cocoa,gl=on" if args.sgfx_gl else "none", "-monitor", "none", "-serial", "stdio",
+                "-drive", f"if=pflash,format=raw,unit=0,file={qemu_filename(code)},readonly=on",
+                "-drive", f"if=pflash,format=raw,unit=1,file={qemu_filename(runtime_variables)}",
+                "-global", "virtio-mmio.force-legacy=false",
+                "-drive", f"id=boot,file={qemu_filename(image)},format=raw,if=none",
+                "-device", boot_device, "-device", gpu_device]
++    if args.qmp:
++        if args.qmp.exists():
++            parser.error("QMP socket path is already in use")
++        command += ["-qmp", f"unix:{args.qmp},server=on,wait=off"]
++    if args.input_devices:
++        # Scarlet's input driver currently uses MMIO transport (GPU/boot use
++        # PCI). PCI input devices are not discovered by this kernel.
++        command += ["-device", "virtio-keyboard-device", "-device", "virtio-tablet-device"]
+     (output / "commands.json").write_text(json.dumps({"image": plugin_command, "qemu": command}, indent=2) + "\n")
+     if args.prepare_only:
+         (output / "result.json").write_text(json.dumps({"result": "PREPARED"}) + "\n")
+diff --git a/user/lib/scarlet-libc/Cargo.lock b/user/lib/scarlet-libc/Cargo.lock
+--- a/user/lib/scarlet-libc/Cargo.lock
++++ b/user/lib/scarlet-libc/Cargo.lock
+@@ -1,6 +1,10 @@
+ # This file is automatically @generated by Cargo.
+ # It is not intended for manual editing.
+ version = 4
++
++[[package]]
++name = "libm"
++version = "0.2.16"
+ 
+ [[package]]
+ name = "scarlet-abi"
+@@ -10,6 +14,7 @@
+ name = "scarlet-libc"
+ version = "0.1.0"
+ dependencies = [
++ "libm",
+  "scarlet-abi",
+  "scarlet-sys",
+ ]
+diff --git a/user/lib/scarlet-libc/Cargo.toml b/user/lib/scarlet-libc/Cargo.toml
+--- a/user/lib/scarlet-libc/Cargo.toml
++++ b/user/lib/scarlet-libc/Cargo.toml
+@@ -6,12 +6,18 @@
+ 
+ [workspace]
+ 
++[features]
++# Port prototype: LLVM's freestanding format adapters supply the public printf
++# symbols. Default builds retain the existing integer-only implementation.
++external-format = []
++
+ [lib]
+ name = "scarlet_c"
+ crate-type = ["rlib", "staticlib"]
+ 
+ [dependencies]
+ scarlet-abi = { path = "../scarlet-abi" }
++libm = { path = "../../../../deps/libm" }
+ 
+ [target.'cfg(target_os = "scarlet")'.dependencies]
+ scarlet-sys = { path = "../scarlet-sys" }
+diff --git a/user/lib/scarlet-libc/include/bits/llvm-libc/jmp_buf.h b/user/lib/scarlet-libc/include/bits/llvm-libc/jmp_buf.h
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/include/bits/llvm-libc/jmp_buf.h
+@@ -0,0 +1,84 @@
++//===-- Definition of type jmp_buf ----------------------------------------===//
++//
++// Part of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions.
++// See https://llvm.org/LICENSE.txt for license information.
++// SPDX-License-Identifier: Apache-2.0 WITH LLVM-exception
++//
++//===----------------------------------------------------------------------===//
++
++#ifndef LLVM_LIBC_TYPES_JMP_BUF_H
++#define LLVM_LIBC_TYPES_JMP_BUF_H
++
++// TODO: implement sigjmp_buf related functions for other architectures
++// Issue: https://github.com/llvm/llvm-project/issues/136358
++#if defined(__linux__)
++#if defined(__i386__) || defined(__x86_64__) || defined(__aarch64__) ||        \
++    defined(__arm__) || defined(__riscv)
++#define __LIBC_HAS_SIGJMP_BUF
++#endif
++#endif
++
++#if defined(__LIBC_HAS_SIGJMP_BUF)
++#include "sigset_t.h"
++#endif
++
++typedef struct {
++#ifdef __x86_64__
++  __UINT64_TYPE__ rbx;
++  __UINT64_TYPE__ rbp;
++  __UINT64_TYPE__ r12;
++  __UINT64_TYPE__ r13;
++  __UINT64_TYPE__ r14;
++  __UINT64_TYPE__ r15;
++  __UINTPTR_TYPE__ rsp;
++  __UINTPTR_TYPE__ rip;
++#elif defined(__i386__)
++  long ebx;
++  long esi;
++  long edi;
++  long ebp;
++  long esp;
++  long eip;
++#elif defined(__riscv)
++  /* Program counter.  */
++  long int __pc;
++  /* Callee-saved registers.  */
++  long int __regs[12];
++  /* Stack pointer.  */
++  long int __sp;
++  /* Callee-saved floating point registers.  */
++#if __riscv_float_abi_double
++  double __fpregs[12];
++#elif defined(__riscv_float_abi_single)
++#error "__jmp_buf not available for your target architecture."
++#endif
++#elif defined(__arm__)
++  // r4, r5, r6, r7, r8, r9, r10, r11, r12, lr
++  long opaque[10];
++#elif defined(__aarch64__)
++  long opaque[14]; // x19-x29, lr, sp, optional x18
++#if __ARM_FP
++  long fopaque[8]; // d8-d15
++#endif
++#else
++#error "__jmp_buf not available for your target architecture."
++#endif
++#if defined(__LIBC_HAS_SIGJMP_BUF)
++  // return address
++  void *sig_retaddr;
++  // extra register buffer to avoid indefinite stack growth in sigsetjmp
++  void *sig_extra;
++  // signal masks
++  sigset_t sigmask;
++#endif
++} __jmp_buf;
++
++typedef __jmp_buf jmp_buf[1];
++
++#if defined(__LIBC_HAS_SIGJMP_BUF)
++typedef __jmp_buf sigjmp_buf[1];
++#endif
++
++#undef __LIBC_HAS_SIGJMP_BUF
++
++#endif // LLVM_LIBC_TYPES_JMP_BUF_H
+diff --git a/user/lib/scarlet-libc/include/bits/types/mbstate_t.h b/user/lib/scarlet-libc/include/bits/types/mbstate_t.h
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/include/bits/types/mbstate_t.h
+@@ -0,0 +1,7 @@
++#ifndef SCARLET_MBSTATE_T_H
++#define SCARLET_MBSTATE_T_H
++#include <stdint.h>
++/* Reserved native conversion state. This defines stream-position storage only;
++ * wide-character/locale conversion entry points are not provided yet. */
++typedef struct { uint32_t value, remaining, minimum; } mbstate_t;
++#endif
+diff --git a/user/lib/scarlet-libc/include/ctype.h b/user/lib/scarlet-libc/include/ctype.h
+--- a/user/lib/scarlet-libc/include/ctype.h
++++ b/user/lib/scarlet-libc/include/ctype.h
+@@ -1,5 +1,6 @@
+ #ifndef SCARLET_CTYPE_H
+ #define SCARLET_CTYPE_H
++#include <locale.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -18,6 +19,13 @@
+ int isxdigit(int);
+ int tolower(int);
+ int toupper(int);
++#define SCARLET_CTYPE_L(name) int name##_l(int, locale_t)
++SCARLET_CTYPE_L(isalnum); SCARLET_CTYPE_L(isalpha); SCARLET_CTYPE_L(isblank);
++SCARLET_CTYPE_L(iscntrl); SCARLET_CTYPE_L(isdigit); SCARLET_CTYPE_L(isgraph);
++SCARLET_CTYPE_L(islower); SCARLET_CTYPE_L(isprint); SCARLET_CTYPE_L(ispunct);
++SCARLET_CTYPE_L(isspace); SCARLET_CTYPE_L(isupper); SCARLET_CTYPE_L(isxdigit);
++SCARLET_CTYPE_L(tolower); SCARLET_CTYPE_L(toupper);
++#undef SCARLET_CTYPE_L
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/user/lib/scarlet-libc/include/dirent.h b/user/lib/scarlet-libc/include/dirent.h
+--- a/user/lib/scarlet-libc/include/dirent.h
++++ b/user/lib/scarlet-libc/include/dirent.h
+@@ -24,6 +24,7 @@
+ extern "C" {
+ #endif
+ DIR *opendir(const char *);
++DIR *fdopendir(int);
+ struct dirent *readdir(DIR *);
+ int closedir(DIR *);
+ void rewinddir(DIR *);
+diff --git a/user/lib/scarlet-libc/include/errno.h b/user/lib/scarlet-libc/include/errno.h
+--- a/user/lib/scarlet-libc/include/errno.h
++++ b/user/lib/scarlet-libc/include/errno.h
+@@ -13,6 +13,7 @@
+ #define ESRCH 3
+ #define EINTR 4
+ #define EIO 5
++#define E2BIG 7
+ #define EBADF 9
+ #define EAGAIN 11
+ #define EWOULDBLOCK EAGAIN
+@@ -35,9 +36,11 @@
+ #define EDEADLK 35
+ #define ENAMETOOLONG 36
+ #define ENOLCK 37
++#define ENOSYS 38
+ #define ENOTEMPTY 39
+ #define ELOOP 40
+ #define EOVERFLOW 75
++#define EILSEQ 84
+ #define ENOTSOCK 88
+ #define EMSGSIZE 90
+ #define EPROTONOSUPPORT 93
+diff --git a/user/lib/scarlet-libc/include/fcntl.h b/user/lib/scarlet-libc/include/fcntl.h
+--- a/user/lib/scarlet-libc/include/fcntl.h
++++ b/user/lib/scarlet-libc/include/fcntl.h
+@@ -27,6 +27,7 @@
+ #define FD_CLOEXEC 1
+ #define AT_FDCWD (-100)
+ #define AT_SYMLINK_NOFOLLOW 0x100
++#define AT_REMOVEDIR 0x200
+ 
+ struct flock {
+     short l_type;
+diff --git a/user/lib/scarlet-libc/include/locale.h b/user/lib/scarlet-libc/include/locale.h
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/include/locale.h
+@@ -0,0 +1,47 @@
++#ifndef SCARLET_LOCALE_H
++#define SCARLET_LOCALE_H
++#include <stddef.h>
++#define LC_CTYPE 0
++#define LC_NUMERIC 1
++#define LC_TIME 2
++#define LC_COLLATE 3
++#define LC_MONETARY 4
++#define LC_MESSAGES 5
++#define LC_ALL 6
++#define LC_CTYPE_MASK (1 << LC_CTYPE)
++#define LC_NUMERIC_MASK (1 << LC_NUMERIC)
++#define LC_TIME_MASK (1 << LC_TIME)
++#define LC_COLLATE_MASK (1 << LC_COLLATE)
++#define LC_MONETARY_MASK (1 << LC_MONETARY)
++#define LC_MESSAGES_MASK (1 << LC_MESSAGES)
++#define LC_ALL_MASK 63
++typedef struct scarlet_locale *locale_t;
++#define LC_GLOBAL_LOCALE ((locale_t)-1)
++struct lconv {
++    char *decimal_point, *thousands_sep, *grouping;
++    char *int_curr_symbol, *currency_symbol, *mon_decimal_point;
++    char *mon_thousands_sep, *mon_grouping, *positive_sign, *negative_sign;
++    char int_frac_digits, frac_digits, p_cs_precedes, p_sep_by_space;
++    char n_cs_precedes, n_sep_by_space, p_sign_posn, n_sign_posn;
++    char int_p_cs_precedes, int_p_sep_by_space, int_n_cs_precedes;
++    char int_n_sep_by_space, int_p_sign_posn, int_n_sign_posn;
++};
++#ifdef __cplusplus
++extern "C" {
++#endif
++/* This prototype implements C/POSIX only; other locales fail with ENOENT. */
++char *setlocale(int, const char *);
++struct lconv *localeconv(void);
++locale_t newlocale(int, const char *, locale_t);
++locale_t duplocale(locale_t);
++void freelocale(locale_t);
++locale_t uselocale(locale_t);
++float strtof_l(const char *, char **, locale_t);
++double strtod_l(const char *, char **, locale_t);
++long double strtold_l(const char *, char **, locale_t);
++long long strtoll_l(const char *, char **, int, locale_t);
++unsigned long long strtoull_l(const char *, char **, int, locale_t);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/user/lib/scarlet-libc/include/math.h b/user/lib/scarlet-libc/include/math.h
+--- a/user/lib/scarlet-libc/include/math.h
++++ b/user/lib/scarlet-libc/include/math.h
+@@ -2,10 +2,107 @@
+ #define SCARLET_MATH_H
+ #define INFINITY (__builtin_inff())
+ #define NAN (__builtin_nanf(""))
++#define M_PI 3.14159265358979323846
++#define M_PI_2 1.57079632679489661923
++#define M_PI_4 0.785398163397448309616
++#define M_E 2.71828182845904523536
+ #define isnan(value) __builtin_isnan(value)
++#define FP_NAN 0
++#define FP_INFINITE 1
++#define FP_ZERO 2
++#define FP_SUBNORMAL 3
++#define FP_NORMAL 4
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
++
++#define isinf(x) __builtin_isinf(x)
++#define isfinite(x) __builtin_isfinite(x)
++#define signbit(x) __builtin_signbit(x)
++#define isnormal(x) __builtin_isnormal(x)
++#define fpclassify(x) __builtin_fpclassify(FP_NAN,FP_INFINITE,FP_NORMAL,FP_SUBNORMAL,FP_ZERO,x)
++typedef float float_t;
++typedef double double_t;
++double acos(double);
++float acosf(float);
++double asin(double);
++float asinf(float);
++double atan(double);
++float atanf(float);
++double acosh(double);
++float acoshf(float);
++double asinh(double);
++float asinhf(float);
++double atanh(double);
++float atanhf(float);
++double cos(double);
++float cosf(float);
++double sin(double);
++float sinf(float);
++double tan(double);
++float tanf(float);
++double cosh(double);
++float coshf(float);
++double sinh(double);
++float sinhf(float);
++double tanh(double);
++float tanhf(float);
++double exp(double);
++float expf(float);
++double exp2(double);
++float exp2f(float);
++double expm1(double);
++float expm1f(float);
++double log(double);
++float logf(float);
++double log2(double);
++float log2f(float);
++double log10(double);
++float log10f(float);
++double log1p(double);
++float log1pf(float);
++double sqrt(double);
++float sqrtf(float);
++double cbrt(double);
++float cbrtf(float);
++double ceil(double);
++float ceilf(float);
++double floor(double);
++float floorf(float);
++double trunc(double);
++float truncf(float);
++double round(double);
++float roundf(float);
++double rint(double);
++float rintf(float);
++double atan2(double, double);
++float atan2f(float, float);
++double pow(double, double);
++float powf(float, float);
++double hypot(double, double);
++float hypotf(float, float);
++double fmod(double, double);
++float fmodf(float, float);
++double remainder(double, double);
++float remainderf(float, float);
++double copysign(double, double);
++float copysignf(float, float);
++double nextafter(double, double);
++float nextafterf(float, float);
++double fdim(double, double);
++float fdimf(float, float);
++double fmax(double, double);
++float fmaxf(float, float);
++double fmin(double, double);
++float fminf(float, float);
++double ldexp(double, int);
++float ldexpf(float, int);
++double scalbn(double, int);
++float scalbnf(float, int);
++double frexp(double, int *);
++float frexpf(float, int *);
++double modf(double, double *);
++float modff(float, float *);
+ double fabs(double);
+ float fabsf(float);
+ /* Both Scarlet C targets have IEEE binary128 long double. No fabsl is exposed
+diff --git a/user/lib/scarlet-libc/include/setjmp.h b/user/lib/scarlet-libc/include/setjmp.h
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/include/setjmp.h
+@@ -0,0 +1,17 @@
++#ifndef SCARLET_SETJMP_H
++#define SCARLET_SETJMP_H
++#include <bits/llvm-libc/jmp_buf.h>
++#ifdef __cplusplus
++extern "C" {
++#endif
++int setjmp(jmp_buf) __attribute__((returns_twice));
++#ifdef __cplusplus
++[[noreturn]] void longjmp(jmp_buf, int);
++#else
++_Noreturn void longjmp(jmp_buf, int);
++#endif
++#ifdef __cplusplus
++}
++#endif
++/* No signal mask variants: Scarlet native signals are outside this prototype. */
++#endif
+diff --git a/user/lib/scarlet-libc/include/stdio.h b/user/lib/scarlet-libc/include/stdio.h
+--- a/user/lib/scarlet-libc/include/stdio.h
++++ b/user/lib/scarlet-libc/include/stdio.h
+@@ -7,9 +7,12 @@
+ extern "C" {
+ #endif
+ int remove(const char *);
+-/* Opaque, internally synchronized streams. This first implementation performs
+-   unbuffered I/O. Float, wide, positional and %n formatting are unsupported. */
++/* Opaque, internally synchronized streams with unbuffered I/O.
++   Default Rust formatting supports integers. The external-format feature
++   requires the native companion library for floating-point printf/scanf;
++   wide-character streams are not implemented. */
+ typedef struct scarlet_FILE FILE;
++typedef off_t fpos_t;
+ #define EOF (-1)
+ #define SEEK_SET 0
+ #define SEEK_CUR 1
+@@ -27,6 +30,7 @@
+ int fclose(FILE *);
+ int fflush(FILE *);
+ int setvbuf(FILE *, char *, int, size_t);
++void setbuf(FILE *, char *);
+ int rename(const char *, const char *);
+ size_t fread(void *, size_t, size_t, FILE *);
+ size_t fwrite(const void *, size_t, size_t, FILE *);
+@@ -34,6 +38,8 @@
+ long ftell(FILE *);
+ int fseeko(FILE *, off_t, int);
+ off_t ftello(FILE *);
++int fgetpos(FILE *, fpos_t *);
++int fsetpos(FILE *, const fpos_t *);
+ void rewind(FILE *);
+ int feof(FILE *);
+ int ferror(FILE *);
+@@ -49,6 +55,7 @@
+ char *fgets(char *, int, FILE *);
+ int fputs(const char *, FILE *);
+ int puts(const char *);
++void perror(const char *);
+ int snprintf(char *, size_t, const char *, ...);
+ int vsnprintf(char *, size_t, const char *, va_list);
+ int sprintf(char *, const char *, ...);
+@@ -57,6 +64,10 @@
+ int vfprintf(FILE *, const char *, va_list);
+ int printf(const char *, ...);
+ int vprintf(const char *, va_list);
++int asprintf(char **, const char *, ...);
++int vasprintf(char **, const char *, va_list);
++int sscanf(const char *, const char *, ...);
++int vsscanf(const char *, const char *, va_list);
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/user/lib/scarlet-libc/include/stdlib.h b/user/lib/scarlet-libc/include/stdlib.h
+--- a/user/lib/scarlet-libc/include/stdlib.h
++++ b/user/lib/scarlet-libc/include/stdlib.h
+@@ -1,6 +1,9 @@
+ #ifndef SCARLET_STDLIB_H
+ #define SCARLET_STDLIB_H
+ #include <stddef.h>
++#define MB_CUR_MAX ((size_t)1)
++#define EXIT_SUCCESS 0
++#define EXIT_FAILURE 1
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -13,8 +16,12 @@
+ void free(void *);
+ #if defined(__cplusplus)
+ [[noreturn]] void abort(void);
++[[noreturn]] void _Exit(int);
++[[noreturn]] void exit(int);
+ #else
+ _Noreturn void abort(void);
++_Noreturn void _Exit(int);
++_Noreturn void exit(int);
+ #endif
+ char *realpath(const char *, char *);
+ char *getenv(const char *);
+@@ -23,6 +30,17 @@
+ int abs(int);
+ long labs(long);
+ long long llabs(long long);
++typedef struct { int quot, rem; } div_t;
++typedef struct { long quot, rem; } ldiv_t;
++typedef struct { long long quot, rem; } lldiv_t;
++div_t div(int, int);
++ldiv_t ldiv(long, long);
++lldiv_t lldiv(long long, long long);
++/* Provided by the companion native libscarlet_float archive. */
++float strtof(const char *, char **);
++double strtod(const char *, char **);
++long double strtold(const char *, char **);
++double atof(const char *);
+ /* C-locale C17/POSIX grammar: 0x/0X and octal prefixes, without C23 0b/0B. */
+ long strtol(const char *, char **, int);
+ unsigned long strtoul(const char *, char **, int);
+diff --git a/user/lib/scarlet-libc/include/string.h b/user/lib/scarlet-libc/include/string.h
+--- a/user/lib/scarlet-libc/include/string.h
++++ b/user/lib/scarlet-libc/include/string.h
+@@ -1,6 +1,7 @@
+ #ifndef SCARLET_STRING_H
+ #define SCARLET_STRING_H
+ #include <stddef.h>
++#include <locale.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+@@ -13,6 +14,10 @@
+ void *memchr(const void *, int, size_t);
+ size_t strnlen(const char *, size_t);
+ int strcmp(const char *, const char *);
++int strcoll(const char *, const char *);
++int strcoll_l(const char *, const char *, locale_t);
++size_t strxfrm(char *, const char *, size_t);
++size_t strxfrm_l(char *, const char *, size_t, locale_t);
+ int strncmp(const char *, const char *, size_t);
+ char *strcpy(char *, const char *);
+ char *strncpy(char *, const char *, size_t);
+@@ -29,6 +34,7 @@
+ char *strdup(const char *);
+ char *strndup(const char *, size_t);
+ char *strerror(int);
++int strerror_r(int, char *, size_t);
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/user/lib/scarlet-libc/include/sys/stat.h b/user/lib/scarlet-libc/include/sys/stat.h
+--- a/user/lib/scarlet-libc/include/sys/stat.h
++++ b/user/lib/scarlet-libc/include/sys/stat.h
+@@ -11,6 +11,9 @@
+ #define S_IFCHR 0020000
+ #define S_IFIFO 0010000
+ #define S_ISREG(mode) (((mode) & S_IFMT) == S_IFREG)
++#define S_ISFIFO(mode) (((mode) & S_IFMT) == S_IFIFO)
++#define S_ISCHR(mode) (((mode) & S_IFMT) == S_IFCHR)
++#define S_ISBLK(mode) (((mode) & S_IFMT) == S_IFBLK)
+ #define S_ISDIR(mode) (((mode) & S_IFMT) == S_IFDIR)
+ #define S_ISLNK(mode) (((mode) & S_IFMT) == S_IFLNK)
+ #define S_ISSOCK(mode) (((mode) & S_IFMT) == S_IFSOCK)
+@@ -57,6 +60,7 @@
+ int fstat(int, struct stat *);
+ int mkdir(const char *, mode_t);
+ int fchmod(int, mode_t);
++int fchmodat(int, const char *, mode_t, int);
+ int chmod(const char *, mode_t);
+ int fchown(int, uid_t, gid_t);
+ #ifdef __cplusplus
+diff --git a/user/lib/scarlet-libc/include/sys/statvfs.h b/user/lib/scarlet-libc/include/sys/statvfs.h
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/include/sys/statvfs.h
+@@ -0,0 +1,18 @@
++#ifndef SCARLET_STATVFS_H
++#define SCARLET_STATVFS_H
++struct statvfs {
++    unsigned long f_bsize, f_frsize;
++    unsigned long long f_blocks, f_bfree, f_bavail;
++    unsigned long long f_files, f_ffree, f_favail;
++    unsigned long f_fsid, f_flag, f_namemax;
++};
++#ifdef __cplusplus
++extern "C" {
++#endif
++/* Native filesystem capacity reporting is not available (ENOSYS). */
++int statvfs(const char *, struct statvfs *);
++int fstatvfs(int, struct statvfs *);
++#ifdef __cplusplus
++}
++#endif
++#endif
+diff --git a/user/lib/scarlet-libc/include/time.h b/user/lib/scarlet-libc/include/time.h
+--- a/user/lib/scarlet-libc/include/time.h
++++ b/user/lib/scarlet-libc/include/time.h
+@@ -1,6 +1,8 @@
+ #ifndef SCARLET_TIME_H
+ #define SCARLET_TIME_H
+ #include <sys/types.h>
++#include <stddef.h>
++#include <locale.h>
+ struct timespec { time_t tv_sec; long tv_nsec; };
+ struct tm {
+     int tm_sec;
+@@ -34,6 +36,8 @@
+ struct tm *localtime_r(const time_t *, struct tm *);
+ struct tm *gmtime(const time_t *);
+ struct tm *localtime(const time_t *);
++size_t strftime(char *, size_t, const char *, const struct tm *);
++size_t strftime_l(char *, size_t, const char *, const struct tm *, locale_t);
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/user/lib/scarlet-libc/include/unistd.h b/user/lib/scarlet-libc/include/unistd.h
+--- a/user/lib/scarlet-libc/include/unistd.h
++++ b/user/lib/scarlet-libc/include/unistd.h
+@@ -13,6 +13,7 @@
+ #define _SC_PAGESIZE 30
+ #define _SC_PAGE_SIZE _SC_PAGESIZE
+ #define _SC_GETPW_R_SIZE_MAX 70
++#define _PC_PATH_MAX 4
+ #define _POSIX_THREADS 200809L
+ 
+ #ifndef SEEK_SET
+@@ -25,12 +26,16 @@
+ extern "C" {
+ #endif
+ int close(int);
++int isatty(int);
+ ssize_t read(int, void *, size_t);
+ ssize_t write(int, const void *, size_t);
+ ssize_t pread(int, void *, size_t, off_t);
+ ssize_t pwrite(int, const void *, size_t, off_t);
+ int ftruncate(int, off_t);
++int truncate(const char *, off_t);
++int chdir(const char *);
+ int unlink(const char *);
++int unlinkat(int, const char *, int);
+ int rmdir(const char *);
+ int symlink(const char *, const char *);
+ int link(const char *, const char *);
+@@ -50,6 +55,12 @@
+ gid_t getgid(void);
+ gid_t getegid(void);
+ long sysconf(int);
++long pathconf(const char *, int);
++#ifdef __cplusplus
++[[noreturn]] void _exit(int);
++#else
++_Noreturn void _exit(int);
++#endif
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/user/lib/scarlet-libc/src/algorithms.rs b/user/lib/scarlet-libc/src/algorithms.rs
+--- a/user/lib/scarlet-libc/src/algorithms.rs
++++ b/user/lib/scarlet-libc/src/algorithms.rs
+@@ -146,6 +146,21 @@
+ pub extern "C" fn llabs(value: c_longlong) -> c_longlong {
+     value.wrapping_abs()
+ }
++
++#[repr(C)]
++pub struct Div { pub quot: c_int, pub rem: c_int }
++#[repr(C)]
++pub struct Ldiv { pub quot: c_long, pub rem: c_long }
++#[repr(C)]
++pub struct Lldiv { pub quot: c_longlong, pub rem: c_longlong }
++// C requires a nonzero denominator and a representable quotient. Rust and C
++// both truncate toward zero for valid signed integer divisions.
++#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++pub extern "C" fn div(n: c_int, d: c_int) -> Div { Div { quot: n / d, rem: n % d } }
++#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++pub extern "C" fn ldiv(n: c_long, d: c_long) -> Ldiv { Ldiv { quot: n / d, rem: n % d } }
++#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++pub extern "C" fn lldiv(n: c_longlong, d: c_longlong) -> Lldiv { Lldiv { quot: n / d, rem: n % d } }
+ 
+ struct ByteSet([u64; 4]);
+ 
+diff --git a/user/lib/scarlet-libc/src/descriptor.rs b/user/lib/scarlet-libc/src/descriptor.rs
+--- a/user/lib/scarlet-libc/src/descriptor.rs
++++ b/user/lib/scarlet-libc/src/descriptor.rs
+@@ -33,6 +33,19 @@
+ pub const F_SETLKW: c_int = 7;
+ pub const FD_CLOEXEC: c_int = 1;
+ 
++/// Probe the native terminal's neutral read-only echo control. Character
++/// devices such as /dev/null must not be reported as terminals.
++#[cfg(target_os = "scarlet")]
++#[unsafe(no_mangle)]
++pub extern "C" fn isatty(fd: c_int) -> c_int {
++    let mut metadata = crate::stat::Stat::default();
++    // SAFETY: metadata is writable; fstat validates the raw native descriptor.
++    if unsafe { crate::stat::fstat(fd, &mut metadata) } < 0 { return 0; }
++    // SAFETY: GET_ECHO has no pointer arguments and cannot modify the terminal.
++    let value = unsafe { scarlet_sys::syscall3(Syscall::HandleControl, fd as usize, 0x5354_0002, 0) };
++    if value == usize::MAX { crate::fail(25); 0 } else { 1 }
++}
++
+ #[cfg(any(test, target_os = "scarlet"))]
+ fn transfer_arguments(fd: c_int, null_buffer: bool, count: usize) -> Result<(), c_int> {
+     if fd < 0 {
+@@ -323,6 +336,33 @@
+     match result(status) {
+         Ok(_) if position <= i64::MAX as u64 => position as i64,
+         Ok(_) => crate::fail(scarlet_abi::fs::ERRNO_EOVERFLOW) as i64,
++        Err(error) if error == scarlet_abi::fs::ERRNO_ESPIPE => {
++            // Some native file objects (notably the existing CPIO image) have
++            // legacy seek but do not implement the additive signed seek API.
++            // Restrict this compatibility path to regular files, calculate a
++            // checked absolute offset, then use the same syscall as Rust std.
++            let mut metadata = crate::stat::Stat::default();
++            if unsafe { crate::stat::fstat(fd, &mut metadata) } < 0 {
++                return -1;
++            }
++            if metadata.mode & 0o170000 != 0o100000 {
++                return crate::fail(error) as i64;
++            }
++            let base = match whence {
++                0 => 0,
++                1 => {
++                    let current = unsafe { scarlet_sys::syscall3(Syscall::FileSeek, fd as usize, 0, 1) };
++                    if current > i64::MAX as usize { return crate::fail(error) as i64; }
++                    current as i64
++                }
++                _ => metadata.size,
++            };
++            let Some(absolute) = base.checked_add(offset).filter(|p| *p >= 0) else {
++                return crate::fail(ERRNO_EINVAL) as i64;
++            };
++            let legacy = unsafe { scarlet_sys::syscall3(Syscall::FileSeek, fd as usize, absolute as usize, 0) };
++            if legacy > i64::MAX as usize { crate::fail(error) as i64 } else { legacy as i64 }
++        }
+         Err(error) => crate::fail(error) as i64,
+     }
+ }
+diff --git a/user/lib/scarlet-libc/src/directory.rs b/user/lib/scarlet-libc/src/directory.rs
+--- a/user/lib/scarlet-libc/src/directory.rs
++++ b/user/lib/scarlet-libc/src/directory.rs
+@@ -111,6 +111,20 @@
+     }))
+ }
+ 
++/// Adopt a directory descriptor; ownership transfers only on success.
++/// # Safety
++/// The caller relinquishes exclusive ownership of `fd` on success.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn fdopendir(fd: c_int) -> *mut DirStream {
++    let mut metadata = crate::stat::Stat::default();
++    if unsafe { crate::stat::fstat(fd, &mut metadata) } < 0 { return std::ptr::null_mut(); }
++    if metadata.mode & 0o170000 != 0o040000 {
++        crate::fail(scarlet_abi::fs::ERRNO_ENOTDIR);
++        return std::ptr::null_mut();
++    }
++    Box::into_raw(Box::new(DirStream { fd, path: Vec::new(), current: Dirent::default(), position: 0 }))
++}
++
+ /// # Safety
+ /// `stream` is a live pointer returned by opendir, used without concurrent
+ /// mutation. The returned pointer remains valid until the next readdir or
+@@ -124,18 +138,23 @@
+     // SAFETY: the caller owns a live, exclusively accessible stream.
+     let stream = unsafe { &mut *stream };
+     let mut raw = RawDirEntry::default();
+-    // SAFETY: raw has the Native fixed-size directory record layout.
++    // Directory enumeration uses the original native stream syscall, as Rust
++    // std does. StreamReadWithStatus intentionally rejects directory objects
++    // with EISDIR for POSIX read(2); routing readdir through C read lost entries.
++    // SAFETY: raw is a writable Native fixed-size directory record.
+     let bytes = unsafe {
+-        descriptor::read(
+-            stream.fd,
+-            (&raw mut raw as *mut RawDirEntry).cast::<c_void>(),
++        scarlet_sys::syscall3(
++            scarlet_abi::Syscall::StreamRead,
++            stream.fd as usize,
++            (&raw mut raw as *mut RawDirEntry).cast::<c_void>() as usize,
+             size_of::<RawDirEntry>(),
+         )
+-    };
++    } as isize;
+     if bytes == 0 {
+         return std::ptr::null_mut();
+     }
+     if bytes < 0 {
++        crate::fail(if bytes == -1 { ERRNO_EIO } else { bytes.wrapping_neg() as c_int });
+         return std::ptr::null_mut();
+     }
+     if bytes as usize != size_of::<RawDirEntry>() || raw.name_len as usize >= raw.name.len() {
+@@ -190,6 +209,12 @@
+     // SAFETY: the caller owns a live, exclusively accessible stream.
+     let stream = unsafe { &mut *stream };
+     // SAFETY: the saved path retains its NUL terminator.
++    if stream.path.is_empty() {
++        // A descriptor adopted by fdopendir has no pathname to reopen. Native
++        // directory objects may reject seeking; preserve that error honestly.
++        if crate::descriptor::lseek(stream.fd, 0, 0) >= 0 { stream.position = 0; }
++        return;
++    }
+     let replacement = unsafe {
+         descriptor::open_impl(
+             stream.path.as_ptr().cast(),
+diff --git a/user/lib/scarlet-libc/src/formatting.rs b/user/lib/scarlet-libc/src/formatting.rs
+--- a/user/lib/scarlet-libc/src/formatting.rs
++++ b/user/lib/scarlet-libc/src/formatting.rs
+@@ -384,7 +384,8 @@
+ /// The format/argument contract is that of snprintf. If capacity is nonzero,
+ /// destination must point to at least capacity writable bytes, disjoint from
+ /// the format and every string argument read by this call.
+-#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", not(feature = "external-format")), unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", feature = "external-format"), unsafe(export_name = "__scarlet_integer_vsnprintf"))]
+ pub unsafe extern "C" fn vsnprintf(
+     destination: *mut c_char,
+     capacity: usize,
+@@ -434,7 +435,8 @@
+ 
+ /// # Safety
+ /// Same buffer and format requirements as vsnprintf, with matching varargs.
+-#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", not(feature = "external-format")), unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", feature = "external-format"), unsafe(export_name = "__scarlet_integer_snprintf"))]
+ pub unsafe extern "C" fn snprintf(
+     destination: *mut c_char,
+     capacity: usize,
+@@ -448,7 +450,8 @@
+ /// # Safety
+ /// Destination must have space for the complete output and a trailing NUL;
+ /// all other requirements are those of vsnprintf.
+-#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", not(feature = "external-format")), unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", feature = "external-format"), unsafe(export_name = "__scarlet_integer_vsprintf"))]
+ pub unsafe extern "C" fn vsprintf(
+     destination: *mut c_char,
+     format_string: *const c_char,
+@@ -460,7 +463,8 @@
+ 
+ /// # Safety
+ /// Same buffer and format requirements as vsprintf, with matching varargs.
+-#[cfg_attr(target_os = "scarlet", unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", not(feature = "external-format")), unsafe(no_mangle))]
++#[cfg_attr(all(target_os = "scarlet", feature = "external-format"), unsafe(export_name = "__scarlet_integer_sprintf"))]
+ pub unsafe extern "C" fn sprintf(
+     destination: *mut c_char,
+     format_string: *const c_char,
+diff --git a/user/lib/scarlet-libc/src/lib.rs b/user/lib/scarlet-libc/src/lib.rs
+--- a/user/lib/scarlet-libc/src/lib.rs
++++ b/user/lib/scarlet-libc/src/lib.rs
+@@ -48,6 +48,8 @@
+ #[cfg(any(test, target_os = "scarlet"))]
+ mod resolver;
+ pub mod runtime;
++#[cfg(target_os = "scarlet")]
++mod math;
+ #[cfg(target_os = "scarlet")]
+ mod socket;
+ #[cfg(any(test, target_os = "scarlet"))]
+diff --git a/user/lib/scarlet-libc/src/math.rs b/user/lib/scarlet-libc/src/math.rs
+new file mode 100644
+--- /dev/null
++++ b/user/lib/scarlet-libc/src/math.rs
+@@ -0,0 +1,161 @@
++//! Native IEEE f32/f64 math adapters to the vendored Rust libm 0.2.16.
++#[unsafe(no_mangle)]
++pub extern "C" fn acos(x: f64) -> f64 { libm::acos(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn acosf(x: f32) -> f32 { libm::acosf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn asin(x: f64) -> f64 { libm::asin(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn asinf(x: f32) -> f32 { libm::asinf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atan(x: f64) -> f64 { libm::atan(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atanf(x: f32) -> f32 { libm::atanf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn acosh(x: f64) -> f64 { libm::acosh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn acoshf(x: f32) -> f32 { libm::acoshf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn asinh(x: f64) -> f64 { libm::asinh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn asinhf(x: f32) -> f32 { libm::asinhf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atanh(x: f64) -> f64 { libm::atanh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atanhf(x: f32) -> f32 { libm::atanhf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn cos(x: f64) -> f64 { libm::cos(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn cosf(x: f32) -> f32 { libm::cosf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sin(x: f64) -> f64 { libm::sin(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sinf(x: f32) -> f32 { libm::sinf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn tan(x: f64) -> f64 { libm::tan(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn tanf(x: f32) -> f32 { libm::tanf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn cosh(x: f64) -> f64 { libm::cosh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn coshf(x: f32) -> f32 { libm::coshf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sinh(x: f64) -> f64 { libm::sinh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sinhf(x: f32) -> f32 { libm::sinhf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn tanh(x: f64) -> f64 { libm::tanh(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn tanhf(x: f32) -> f32 { libm::tanhf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn exp(x: f64) -> f64 { libm::exp(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn expf(x: f32) -> f32 { libm::expf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn exp2(x: f64) -> f64 { libm::exp2(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn exp2f(x: f32) -> f32 { libm::exp2f(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn expm1(x: f64) -> f64 { libm::expm1(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn expm1f(x: f32) -> f32 { libm::expm1f(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log(x: f64) -> f64 { libm::log(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn logf(x: f32) -> f32 { libm::logf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log2(x: f64) -> f64 { libm::log2(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log2f(x: f32) -> f32 { libm::log2f(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log10(x: f64) -> f64 { libm::log10(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log10f(x: f32) -> f32 { libm::log10f(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log1p(x: f64) -> f64 { libm::log1p(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn log1pf(x: f32) -> f32 { libm::log1pf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sqrt(x: f64) -> f64 { libm::sqrt(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn sqrtf(x: f32) -> f32 { libm::sqrtf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn cbrt(x: f64) -> f64 { libm::cbrt(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn cbrtf(x: f32) -> f32 { libm::cbrtf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn ceil(x: f64) -> f64 { libm::ceil(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn ceilf(x: f32) -> f32 { libm::ceilf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn floor(x: f64) -> f64 { libm::floor(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn floorf(x: f32) -> f32 { libm::floorf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn trunc(x: f64) -> f64 { libm::trunc(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn truncf(x: f32) -> f32 { libm::truncf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn round(x: f64) -> f64 { libm::round(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn roundf(x: f32) -> f32 { libm::roundf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn rint(x: f64) -> f64 { libm::rint(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn rintf(x: f32) -> f32 { libm::rintf(x) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atan2(x: f64, y: f64) -> f64 { libm::atan2(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn atan2f(x: f32, y: f32) -> f32 { libm::atan2f(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn pow(x: f64, y: f64) -> f64 { libm::pow(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn powf(x: f32, y: f32) -> f32 { libm::powf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn hypot(x: f64, y: f64) -> f64 { libm::hypot(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn hypotf(x: f32, y: f32) -> f32 { libm::hypotf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fmod(x: f64, y: f64) -> f64 { libm::fmod(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fmodf(x: f32, y: f32) -> f32 { libm::fmodf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn remainder(x: f64, y: f64) -> f64 { libm::remainder(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn remainderf(x: f32, y: f32) -> f32 { libm::remainderf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn copysign(x: f64, y: f64) -> f64 { libm::copysign(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn copysignf(x: f32, y: f32) -> f32 { libm::copysignf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn nextafter(x: f64, y: f64) -> f64 { libm::nextafter(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn nextafterf(x: f32, y: f32) -> f32 { libm::nextafterf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fdim(x: f64, y: f64) -> f64 { libm::fdim(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fdimf(x: f32, y: f32) -> f32 { libm::fdimf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fmax(x: f64, y: f64) -> f64 { libm::fmax(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fmaxf(x: f32, y: f32) -> f32 { libm::fmaxf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fmin(x: f64, y: f64) -> f64 { libm::fmin(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn fminf(x: f32, y: f32) -> f32 { libm::fminf(x,y) }
++#[unsafe(no_mangle)]
++pub extern "C" fn ldexp(x:f64, e:i32)->f64 { libm::ldexp(x,e) }
++#[unsafe(no_mangle)]
++pub extern "C" fn ldexpf(x:f32, e:i32)->f32 { libm::ldexpf(x,e) }
++#[unsafe(no_mangle)]
++pub extern "C" fn scalbn(x:f64, e:i32)->f64 { libm::scalbn(x,e) }
++#[unsafe(no_mangle)]
++pub extern "C" fn scalbnf(x:f32, e:i32)->f32 { libm::scalbnf(x,e) }
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn frexp(x:f64, out:*mut i32)->f64 { let (fraction,whole)=libm::frexp(x); unsafe { *out=whole; } fraction }
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn frexpf(x:f32, out:*mut i32)->f32 { let (fraction,whole)=libm::frexpf(x); unsafe { *out=whole; } fraction }
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn modf(x:f64, out:*mut f64)->f64 { let (fraction,whole)=libm::modf(x); unsafe { *out=whole; } fraction }
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn modff(x:f32, out:*mut f32)->f32 { let (fraction,whole)=libm::modff(x); unsafe { *out=whole; } fraction }
+diff --git a/user/lib/scarlet-libc/src/path.rs b/user/lib/scarlet-libc/src/path.rs
+--- a/user/lib/scarlet-libc/src/path.rs
++++ b/user/lib/scarlet-libc/src/path.rs
+@@ -3,6 +3,21 @@
+ 
+ #[cfg(any(test, target_os = "scarlet"))]
+ use std::ffi::{c_char, c_int};
++
++/// Change the native process working directory using Scarlet Rust std.
++/// # Safety
++/// `path` is a readable NUL-terminated pathname.
++#[cfg(target_os = "scarlet")]
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn chdir(path: *const c_char) -> c_int {
++    if path.is_null() { return crate::fail(scarlet_abi::fs::ERRNO_EFAULT); }
++    let path = unsafe { std::ffi::CStr::from_ptr(path) };
++    let Ok(path) = path.to_str() else { return crate::fail(scarlet_abi::ERRNO_EINVAL); };
++    match std::env::set_current_dir(path) {
++        Ok(()) => 0,
++        Err(error) => crate::fail(error.raw_os_error().unwrap_or(scarlet_abi::ERRNO_EIO)),
++    }
++}
+ 
+ #[cfg(target_os = "scarlet")]
+ unsafe fn remove_entry(path: *const c_char, directory: bool) -> c_int {
+diff --git a/user/lib/scarlet-libc/src/runtime.rs b/user/lib/scarlet-libc/src/runtime.rs
+--- a/user/lib/scarlet-libc/src/runtime.rs
++++ b/user/lib/scarlet-libc/src/runtime.rs
+@@ -513,6 +513,23 @@
+         unsafe { scarlet_sys::syscall1(Syscall::ExitGroup, 134) };
+         std::hint::spin_loop();
+     }
++}
++
++/// Immediate process-wide C termination: no stream flush or destructors.
++#[cfg(target_os = "scarlet")]
++#[unsafe(no_mangle)]
++pub extern "C" fn _Exit(status: c_int) -> ! {
++    loop {
++        // SAFETY: ExitGroup accepts a scalar status and terminates every thread.
++        unsafe { scarlet_sys::syscall1(Syscall::ExitGroup, status as usize) };
++        std::hint::spin_loop();
++    }
++}
++
++#[cfg(target_os = "scarlet")]
++#[unsafe(no_mangle)]
++pub extern "C" fn _exit(status: c_int) -> ! {
++    _Exit(status)
+ }
+ 
+ /// # Safety
+diff --git a/user/lib/scarlet-libc/src/stat.rs b/user/lib/scarlet-libc/src/stat.rs
+--- a/user/lib/scarlet-libc/src/stat.rs
++++ b/user/lib/scarlet-libc/src/stat.rs
+@@ -30,7 +30,7 @@
+     user: u32,
+     group: u32,
+     padding: u32,
+-    size: i64,
++    pub(crate) size: i64,
+     accessed: Timespec,
+     modified: Timespec,
+     changed: Timespec,
+diff --git a/user/lib/scarlet-libc/src/stdio.rs b/user/lib/scarlet-libc/src/stdio.rs
+--- a/user/lib/scarlet-libc/src/stdio.rs
++++ b/user/lib/scarlet-libc/src/stdio.rs
+@@ -645,7 +645,8 @@
+             EOF
+         }
+     }
+-    #[unsafe(no_mangle)]
++    #[cfg_attr(not(feature = "external-format"), unsafe(no_mangle))]
++    #[cfg_attr(feature = "external-format", unsafe(export_name = "__scarlet_integer_vfprintf"))]
+     pub unsafe extern "C" fn vfprintf(
+         stream: *mut File,
+         format: *const c_char,
+@@ -689,15 +690,18 @@
+             }
+         }
+     }
+-    #[unsafe(no_mangle)]
++    #[cfg_attr(not(feature = "external-format"), unsafe(no_mangle))]
++    #[cfg_attr(feature = "external-format", unsafe(export_name = "__scarlet_integer_fprintf"))]
+     pub unsafe extern "C" fn fprintf(stream: *mut File, format: *const c_char, args: ...) -> c_int {
+         unsafe { vfprintf(stream, format, args) }
+     }
+-    #[unsafe(no_mangle)]
++    #[cfg_attr(not(feature = "external-format"), unsafe(no_mangle))]
++    #[cfg_attr(feature = "external-format", unsafe(export_name = "__scarlet_integer_vprintf"))]
+     pub unsafe extern "C" fn vprintf(format: *const c_char, args: VaList<'_>) -> c_int {
+         unsafe { vfprintf(stdout, format, args) }
+     }
+-    #[unsafe(no_mangle)]
++    #[cfg_attr(not(feature = "external-format"), unsafe(no_mangle))]
++    #[cfg_attr(feature = "external-format", unsafe(export_name = "__scarlet_integer_printf"))]
+     pub unsafe extern "C" fn printf(format: *const c_char, args: ...) -> c_int {
+         unsafe { vfprintf(stdout, format, args) }
+     }
+diff --git a/user/lib/scarlet-os/src/ipc.rs b/user/lib/scarlet-os/src/ipc.rs
+--- a/user/lib/scarlet-os/src/ipc.rs
++++ b/user/lib/scarlet-os/src/ipc.rs
+@@ -178,7 +178,9 @@
+ #[cfg(target_arch = "riscv64")]
+ core::arch::global_asm!(
+     ".section .text.scarlet_event_return,\"ax\",@progbits",
+-    ".global __scarlet_event_return_trampoline",
++    // The fixed-ABI trampoline may occur in a native C staticlib and a Rust
++    // dependency in the same executable. Coalesce this identical syscall stub.
++    ".weak __scarlet_event_return_trampoline",
+     ".type __scarlet_event_return_trampoline,@function",
+     "__scarlet_event_return_trampoline:",
+     "    addi a7, x0, 643",
+@@ -190,7 +192,7 @@
+ #[cfg(target_arch = "aarch64")]
+ core::arch::global_asm!(
+     ".section .text.scarlet_event_return,\"ax\"",
+-    ".global __scarlet_event_return_trampoline",
++    ".weak __scarlet_event_return_trampoline",
+     ".type __scarlet_event_return_trampoline,%function",
+     "__scarlet_event_return_trampoline:",
+     "    mov x8, #643",
+diff --git a/user/lib/sws-client-c/Cargo.toml b/user/lib/sws-client-c/Cargo.toml
+--- a/user/lib/sws-client-c/Cargo.toml
++++ b/user/lib/sws-client-c/Cargo.toml
+@@ -5,7 +5,7 @@
+ 
+ [lib]
+ name = "sws_client_c"
+-crate-type = ["cdylib"]
++crate-type = ["cdylib", "staticlib"]
+ 
+ [dependencies]
+ sws-client = { path = "../sws-client", default-features = false, features = ["std"] }
+diff --git a/user/lib/sws-client-c/README.md b/user/lib/sws-client-c/README.md
+--- a/user/lib/sws-client-c/README.md
++++ b/user/lib/sws-client-c/README.md
+@@ -1,4 +1,14 @@
+ # SWS C client
++
++The experimental Scarlet-native build also produces `libsws_client_c.a`:
++`cargo build --target aarch64-unknown-scarlet --release --offline`. A native
++static executable links one copy, using the Scarlet CRT and native libc. This
++mode does not require musl or a Linux filesystem view. The native SDL2 prototype
++uses the pitched BGRA `sws_window_present` API, title/resize/window actions and
++the existing event queue. Frame memory is borrowed only during the copy; the
++library owns the compositor's shared mapping and handles configure remapping.
++Applications must pump events regularly. All widths/heights are limited to
++1..16384; invalid size/stride/buffer lengths return -1 before reading pixels.
+ 
+ `libsws_client_c.so` exposes SWS windows, input and shared GPU-image registration
+ through `include/sws_client.h`. All consumers in one process must dynamically
+diff --git a/user/lib/sws-client-c/include/sws_client.h b/user/lib/sws-client-c/include/sws_client.h
+--- a/user/lib/sws-client-c/include/sws_client.h
++++ b/user/lib/sws-client-c/include/sws_client.h
+@@ -1,11 +1,13 @@
+ #ifndef SWS_CLIENT_H
+ #define SWS_CLIENT_H
+ #include <stdint.h>
++#include <stddef.h>
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+ 
+-/* Link all consumers in a process to the same libsws_client_c.so. The library
++/* Link all consumers in a process to the same libsws_client_c.so, or link one
++ * native static copy into the final executable. The library
+  * owns one shared SWS connection; input and GPU lifecycle use separate queues.
+  * Calls return 0 on success, or a negative SWS error. Poll returns 1 for an event,
+  * 0 for an empty queue. All output pointers must point to writable records. */
+@@ -36,7 +38,25 @@
+ int32_t sws_get_display(SwsDisplay *display);
+ int32_t sws_window_create(const char *app_id, const char *title,
+                           uint32_t width, uint32_t height, uint32_t *window_id);
++int32_t sws_window_create_ex(const char *app_id, const char *title,
++                           uint32_t width, uint32_t height, uint32_t resizable,
++                           uint32_t *window_id);
++int32_t sws_window_size(uint32_t window_id, uint32_t *width, uint32_t *height);
++int32_t sws_window_resize(uint32_t window_id, uint32_t width, uint32_t height);
++int32_t sws_window_title(uint32_t window_id, const char *title);
++enum { SWS_WINDOW_SHOW=1, SWS_WINDOW_HIDE=2, SWS_WINDOW_RAISE=3,
++       SWS_WINDOW_MAXIMIZE=4, SWS_WINDOW_RESTORE=5 };
++int32_t sws_window_action(uint32_t window_id, uint32_t action);
++/* Copy a complete little-endian BGRA frame into the server's shared buffer.
++ * Memory remains caller-owned and is borrowed only for this call. Pitched rows
++ * and size are validated. A stale size after configure returns -1. */
++int32_t sws_window_present(uint32_t window_id, const void *pixels, size_t bytes,
++                           uint32_t width, uint32_t height, size_t pitch);
+ int32_t sws_window_destroy(uint32_t window_id);
++/* Wait for the compositor's WINDOW_DESTROYED notification, sent after imported
++ * GPU resources are retired. On timeout callers must retain producer resources;
++ * retrying this call waits for the already-sent destruction request. */
++int32_t sws_window_destroy_sync(uint32_t window_id, uint32_t timeout_ms);
+ int32_t sws_window_fullscreen(uint32_t window_id, uint32_t enabled);
+ int32_t sws_window_pointer_lock(uint32_t window_id, uint32_t enabled);
+ int32_t sws_poll_event(SwsEvent *event);
+diff --git a/user/lib/sws-client-c/src/lib.rs b/user/lib/sws-client-c/src/lib.rs
+--- a/user/lib/sws-client-c/src/lib.rs
++++ b/user/lib/sws-client-c/src/lib.rs
+@@ -1,6 +1,6 @@
+ //! C ABI for SWS window, input and shared-image clients.
+ //! Ordinary Linux-ABI libraries use scarlet-sys' explicit native-call transport.
+-//! The process must dynamically link one copy so every consumer shares the
++//! The process must link one copy (shared, or a native static executable) so every consumer shares the
+ //! connection and no consumer steals another window's GPU lifecycle events.
+ 
+ use std::{
+@@ -65,6 +65,7 @@
+     events: VecDeque<SwsEvent>,
+     states: BTreeMap<u32, u32>,
+     closed: BTreeSet<u32>,
++    closing: BTreeSet<u32>,
+ }
+ impl Client {
+     fn dispatch(&mut self) -> Result<(), Error> {
+@@ -85,7 +86,7 @@
+                     width,
+                     height,
+                 } => {
+-                    if !self.gpu_events.contains_key(&surface_id) {
++                    if !self.gpu_events.contains_key(&surface_id) || self.closing.contains(&surface_id) {
+                         continue;
+                     }
+                     self.connection.resize_window(surface_id, width, height)?;
+@@ -155,6 +156,7 @@
+             events: VecDeque::new(),
+             states: BTreeMap::new(),
+             closed: BTreeSet::new(),
++            closing: BTreeSet::new(),
+         });
+     }
+     match f(slot.as_mut().unwrap()) {
+@@ -197,7 +199,19 @@
+     height: u32,
+     out: *mut u32,
+ ) -> i32 {
+-    if app_id.is_null() || title.is_null() || out.is_null() || width == 0 || height == 0 {
++    unsafe { sws_window_create_ex(app_id, title, width, height, 0, out) }
++}
++
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn sws_window_create_ex(
++    app_id: *const c_char,
++    title: *const c_char,
++    width: u32,
++    height: u32,
++    resizable: u32,
++    out: *mut u32,
++) -> i32 {
++    if app_id.is_null() || title.is_null() || out.is_null() || !valid_size(width, height) {
+         return -1;
+     }
+     // SAFETY: the C caller supplies terminated strings valid for this call.
+@@ -212,7 +226,7 @@
+             .app_id(app_id)
+             .app_name(title)
+             .size(width, height)
+-            .resizable(false)
++            .resizable(resizable != 0)
+             .build(&client.connection)?;
+         client
+             .gpu_events
+@@ -224,15 +238,156 @@
+     })
+ }
+ 
++fn valid_size(width: u32, height: u32) -> bool {
++    width != 0 && height != 0 && width <= 16384 && height <= 16384
++}
++
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn sws_window_title(id: u32, title: *const c_char) -> i32 {
++    if title.is_null() {
++        return -1;
++    }
++    let Ok(title) = (unsafe { CStr::from_ptr(title) }).to_str() else {
++        return -1;
++    };
++    call(|client| {
++        client.connection.set_window_title(id, title)?;
++        Ok(0)
++    })
++}
++
++#[unsafe(no_mangle)]
++pub extern "C" fn sws_window_action(id: u32, action: u32) -> i32 {
++    call(|client| {
++        if client.closed.contains(&id) || !client.gpu_events.contains_key(&id) {
++            return Err(Error::SurfaceNotFound);
++        }
++        match action {
++            1 | 5 => client.connection.restore_window(id)?,
++            2 => client.connection.minimize_window(id)?,
++            3 => client.connection.focus_window(id)?,
++            4 => client.connection.maximize_window(id)?,
++            _ => return Err(Error::InvalidRequest),
++        }
++        Ok(0)
++    })
++}
++
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn sws_window_size(id: u32, width: *mut u32, height: *mut u32) -> i32 {
++    if width.is_null() || height.is_null() {
++        return -1;
++    }
++    call(|client| {
++        let (w, h) = client
++            .connection
++            .with_surface(id, |s| (s.width(), s.height()))
++            .ok_or(Error::SurfaceNotFound)?;
++        unsafe {
++            width.write(w);
++            height.write(h);
++        }
++        Ok(0)
++    })
++}
++
++#[unsafe(no_mangle)]
++pub extern "C" fn sws_window_resize(id: u32, width: u32, height: u32) -> i32 {
++    if !valid_size(width, height) {
++        return -1;
++    }
++    call(|client| {
++        if client.closed.contains(&id) {
++            return Err(Error::SurfaceNotFound);
++        }
++        client.connection.resize_window(id, width, height)?;
++        Ok(0)
++    })
++}
++
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn sws_window_present(
++    id: u32,
++    pixels: *const std::ffi::c_void,
++    bytes: usize,
++    width: u32,
++    height: u32,
++    pitch: usize,
++) -> i32 {
++    if pixels.is_null() || !valid_size(width, height) {
++        return -1;
++    }
++    let row = width as usize * 4;
++    let Some(required) = (height as usize - 1)
++        .checked_mul(pitch)
++        .and_then(|n| n.checked_add(row))
++    else {
++        return -1;
++    };
++    if pitch < row || bytes < required || required > isize::MAX as usize {
++        return -1;
++    }
++    call(|client| {
++        if client.closed.contains(&id) {
++            return Err(Error::SurfaceNotFound);
++        }
++        client
++            .connection
++            .with_surface_mut(id, |surface| {
++                if surface.width() != width || surface.height() != height {
++                    return Err(Error::InvalidRequest);
++                }
++                // SAFETY: the C caller borrows a readable, non-overlapping frame for
++                // this call; bounds above cover every row. No pointer escapes.
++                let source = unsafe { std::slice::from_raw_parts(pixels.cast::<u8>(), required) };
++                for (y, target) in surface.buffer_mut().chunks_exact_mut(row).enumerate() {
++                    target.copy_from_slice(&source[y * pitch..y * pitch + row]);
++                }
++                Ok(())
++            })
++            .ok_or(Error::SurfaceNotFound)??;
++        client.connection.commit(id)?;
++        Ok(0)
++    })
++}
++
+ #[unsafe(no_mangle)]
+ pub extern "C" fn sws_window_destroy(id: u32) -> i32 {
+     call(|client| {
+-        if !client.closed.contains(&id) {
++        if !client.closed.contains(&id) && !client.closing.contains(&id) {
+             client.connection.destroy_surface(id)?;
+         }
+         client.gpu_events.remove(&id);
+         client.states.remove(&id);
+         client.closed.remove(&id);
++        client.closing.remove(&id);
++        client.events.retain(|event| event.window_id != id);
++        Ok(0)
++    })
++}
++
++#[unsafe(no_mangle)]
++pub extern "C" fn sws_window_destroy_sync(id: u32, timeout_ms: u32) -> i32 {
++    call(|client| {
++        client.dispatch()?;
++        if !client.gpu_events.contains_key(&id) { return Err(Error::SurfaceNotFound); }
++        if !client.closed.contains(&id) && !client.closing.contains(&id) {
++            client.connection.destroy_surface(id)?;
++            client.closing.insert(id);
++        }
++        let started = std::time::Instant::now();
++        while !client.closed.contains(&id) {
++            client.dispatch()?;
++            if client.closed.contains(&id) { break; }
++            if started.elapsed() >= std::time::Duration::from_millis(timeout_ms as u64) {
++                return Err(Error::TimedOut);
++            }
++            std::thread::sleep(std::time::Duration::from_millis(1));
++        }
++        client.gpu_events.remove(&id);
++        client.states.remove(&id);
++        client.closed.remove(&id);
++        client.closing.remove(&id);
+         client.events.retain(|event| event.window_id != id);
+         Ok(0)
+     })
+diff --git a/user/lib/sws-client/src/connection.rs b/user/lib/sws-client/src/connection.rs
+--- a/user/lib/sws-client/src/connection.rs
++++ b/user/lib/sws-client/src/connection.rs
+@@ -2102,6 +2102,15 @@
+             .map_err(|_| Error::SendFailed)
+     }
+ 
++    /// Update a live window's UTF-8 title.
++    pub fn set_window_title(&self, surface_id: u32, title: &str) -> Result<(), Error> {
++        if title.len() > 4096 || !mutex_lock(&self.surfaces).contains_key(&surface_id) {
++            return Err(Error::InvalidRequest);
++        }
++        let payload = protocol::payload_set_window_title(surface_id, title.as_bytes());
++        self.send_message(protocol::client_msg::SET_WINDOW_TITLE, &payload)
++    }
++
+     /// Update menu titles for a window (format: "menu1|menu2|menu3").
+     pub fn set_window_menu_titles(&self, surface_id: u32, menu_titles: &str) -> Result<(), Error> {
+         if !mutex_lock(&self.surfaces).contains_key(&surface_id) {

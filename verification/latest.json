@@ -1,0 +1,117 @@
+{
+  "result": "PASS",
+  "Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+  "ScarletUI_base": "e6e00f11c95de371057899ec05b7a832d04adc7f",
+  "window": {
+    "component": "ScarletUI Window<Spacer>",
+    "content": [
+      640,
+      480
+    ],
+    "outer": [
+      642,
+      513
+    ],
+    "title": "\u3086\u3081\u306b\u3063\u304d - EasyRPG Player",
+    "corner_radius": 10,
+    "transparent_surface": true,
+    "rounded_clip": true,
+    "paint_order": "background, clip, children and game, border overlay, pop clip",
+    "rounded_silhouette_and_continuous_border_verified": true
+  },
+  "limits": [
+    "audio disabled",
+    "game rendering remains CPU pixman",
+    "virtual GPU only; real hardware throughput unverified",
+    "Player process restart verified; OS reboot persistence unverified",
+    "SWS platform title metadata setter remains a no-op; visible standard UI title updates correctly"
+  ],
+  "corner_regression_before_fix": {
+    "defect": "Opaque game framebuffer erased the bottom rounded border after Window paint_overlay",
+    "old_Player_sha256": "9fe9ceec8d87c9588138e1272cb60ca494d431b29bc571d4d1337377cff230a5",
+    "checks": {
+      "qemu-yume-ui-rounded-final": {
+        "expected_result": "FAIL",
+        "observed_result": "FAIL",
+        "reason": "('bottom_left border overwritten or disconnected', 2, [], 10.317541634481458)",
+        "capture_sha256": "511266a0b5fcd7ab6f28d29ad49ba4dcb85066f4d30742bff82c939449427572"
+      },
+      "qemu-yume-ui-rounded-cpu": {
+        "expected_result": "FAIL",
+        "observed_result": "FAIL",
+        "reason": "('bottom_left border overwritten or disconnected', 1, [], 4.732173123573631)",
+        "capture_sha256": "db3584671d253eb201b63f0ae242589766c5a68062e5e4be68df046c1ab70b9c"
+      }
+    }
+  },
+  "runs": {
+    "qemu-yume-ui-corner-order": {
+      "report": "evidence/qemu-yume-ui-corner-order/display-result.json",
+      "report_sha256": "8aa7d2b2a35e1ff5444038acbe697f8506a09007c873ddd056d60da8805291ff",
+      "serial_sha256": "32912ac1c850b3b957e02923a04abba285da6dac8c1ff00c4e9b393e4483030f",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 191.781
+      },
+      "renderer": "ScarletUI SGFX",
+      "save_summaries": [
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        },
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        }
+      ],
+      "guest_inputs_sha256": {
+        "bin/easyrpg-player": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+        "bin/fixture-tool": "2322e537ff0ca37cd687a8693201eba5dd6dfab15f15db480916d8f39caf1ef2",
+        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
+        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
+        "bin/yume-test-init": "6bc694843bd87787662946fd2a59497ae5a6eedec5ad7a0cb8de5ce8f72196b6",
+        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
+        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
+      },
+      "fullscreen_toggle_verified": true,
+      "titlebar_close_verified": true
+    },
+    "qemu-yume-ui-corner-order-cpu": {
+      "report": "evidence/qemu-yume-ui-corner-order-cpu/display-result.json",
+      "report_sha256": "9df40855f6d6b867f7d0cbd6d3d58f5043af885524747ae6d360acb4e2512e53",
+      "serial_sha256": "ce305d4fcfaad89cfd60df61539b315b43e021c9f6d03877baf63e51a2a597dc",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 60.81
+      },
+      "renderer": "ScarletUI CPU",
+      "save_summaries": [],
+      "guest_inputs_sha256": {
+        "bin/easyrpg-player": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+        "bin/fixture-tool": "2322e537ff0ca37cd687a8693201eba5dd6dfab15f15db480916d8f39caf1ef2",
+        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
+        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
+        "bin/yume-test-init": "6bc694843bd87787662946fd2a59497ae5a6eedec5ad7a0cb8de5ce8f72196b6",
+        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
+        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
+      },
+      "fullscreen_toggle_verified": true,
+      "titlebar_close_verified": false
+    }
+  },
+  "source_acquisition": "Pinned git commits and archive checksums fetched; forward/reverse patch checks pass",
+  "screenshot_storage": "Local and Library only; excluded from this repository",
+  "Library_window_screenshot": "libfile_0dc6d7831b84819188a9ddee9064b3cc",
+  "Library_window_screenshot_version": 1,
+  "full_clean_machine_build": "unverified; requires existing native toolchain and Scarlet project cache"
+}

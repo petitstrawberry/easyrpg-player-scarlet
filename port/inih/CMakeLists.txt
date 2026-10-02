@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.18)
+project(ScarletNativeInih LANGUAGES C)
+add_library(inih STATIC ../../inih/ini.c)
+target_include_directories(inih PUBLIC ../../inih)
+install(TARGETS inih ARCHIVE DESTINATION lib)
+install(FILES ../../inih/ini.h DESTINATION include)

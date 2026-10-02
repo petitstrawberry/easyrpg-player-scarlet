@@ -1,0 +1,92 @@
+{
+  "git": [
+    {
+      "path": "Scarlet",
+      "url": "https://github.com/petitstrawberry/Scarlet.git",
+      "commit": "3cb005eaf2d7d402b29ea5a38e394e681fa9f7ce",
+      "patch": "scarlet-native.patch"
+    },
+    {
+      "path": "Player",
+      "url": "https://github.com/EasyRPG/Player.git",
+      "commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
+      "patch": "player-native.patch"
+    },
+    {
+      "path": "Player-scarlet-ui",
+      "url": "https://github.com/EasyRPG/Player.git",
+      "commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
+      "patch": "player-scarlet-ui.patch"
+    },
+    {
+      "path": "SDL2",
+      "url": "https://github.com/libsdl-org/SDL.git",
+      "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+      "patch": "sdl2-native.patch"
+    },
+    {
+      "path": "liblcf",
+      "url": "https://github.com/EasyRPG/liblcf.git",
+      "commit": "6854310c3432e553fd4ae672ce861899c80c3bd0",
+      "patch": "liblcf-native-iconv.patch"
+    },
+    {
+      "path": "inih",
+      "url": "https://github.com/benhoyt/inih.git",
+      "commit": "26254ee9de7681f8825433415443e7116ff24b98"
+    },
+    {
+      "path": "deps/zlib",
+      "url": "https://github.com/madler/zlib.git",
+      "commit": "51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf"
+    },
+    {
+      "path": "deps/libpng",
+      "url": "https://github.com/pnggroup/libpng.git",
+      "commit": "872555f4ba910252783af1507f9e7fe1653be252"
+    },
+    {
+      "path": "deps/fmt",
+      "url": "https://github.com/fmtlib/fmt.git",
+      "commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21",
+      "patch": "fmt-no-wide.patch"
+    }
+  ],
+  "archives": [
+    {
+      "path": "deps/pixman-0.44.2",
+      "url": "https://cairographics.org/releases/pixman-0.44.2.tar.gz",
+      "sha256": "6349061ce1a338ab6952b92194d1b0377472244208d47ff25bef86fc71973466"
+    },
+    {
+      "path": "deps/libiconv-1.18",
+      "url": "https://ftp.gnu.org/pub/gnu/libiconv/libiconv-1.18.tar.gz",
+      "sha256": "3b08f5f4f9b4eb82f151a7040bfd6fe6c6fb922efe4b1659c66ea933276965e8"
+    },
+    {
+      "path": "deps/libm",
+      "url": "https://static.crates.io/crates/libm/libm-0.2.16.crate",
+      "sha256": "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+    }
+  ],
+  "external": {
+    "ScarletUI": {
+      "url": "https://github.com/petitstrawberry/scarlet-ui.git",
+      "commit": "e6e00f11c95de371057899ec05b7a832d04adc7f",
+      "note": "Two display crates are included as MIT source; other native crates use the verified Scarlet project cache."
+    },
+    "SGFX": {
+      "url": "https://github.com/petitstrawberry/sgfx.git",
+      "commit": "5ea41a0dfd6992bb1c0fce06c8e65425dc978140"
+    },
+    "LLVM": {
+      "url": "https://github.com/petitstrawberry/llvm-project.git",
+      "commit": "6865ecb3f8dc308df539210970b7f4008ea70309",
+      "env": "EASYRPG_LLVM_SOURCE"
+    },
+    "Rust": {
+      "url": "https://github.com/petitstrawberry/rust.git",
+      "commit": "a5a166ab0ba10eaad36eb90d1e4af26eadfdec0c"
+    }
+  }
+}

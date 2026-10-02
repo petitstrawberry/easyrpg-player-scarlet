@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Fetch pinned public source and apply local patches; never fetch game data."""
-import argparse, hashlib, json, pathlib, subprocess, tarfile, urllib.request
+import argparse, hashlib, json, pathlib, subprocess, sys, tarfile, urllib.request
+
+if sys.version_info < (3, 12):
+    raise SystemExit('Use Python 3.12+ from the existing development environment (safe tar data filter required).')
 
 root = pathlib.Path(__file__).resolve().parent
 args = argparse.ArgumentParser()

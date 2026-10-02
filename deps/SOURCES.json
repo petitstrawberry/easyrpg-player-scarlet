@@ -39,5 +39,17 @@
     "license": "MIT",
     "source": "Existing immutable native Cargo checkout copied into deps/scarlet-ui-display",
     "scope": "Two isolated crates; scaled-buffer paint extension, nearest sampling and proportional clipping; other cached native crates reused"
+  },
+  "speexdsp": {
+    "version": "1.2.1",
+    "url": "https://downloads.xiph.org/releases/speex/speexdsp-1.2.1.tar.gz",
+    "sha256": "8c777343e4a6399569c72abc38a95b24db56882c83dbdb6c6424a5f4aeb54d3d",
+    "scope": "native static resampler only"
+  },
+  "mpg123": {
+    "version": "1.33.7",
+    "url": "https://www.mpg123.de/download/mpg123-1.33.7.tar.bz2",
+    "sha256": "31d0e35a4ca567ec9b5ebda6c3062bb4435d6d3eacd6ef0d95cadd7854dc03ee",
+    "scope": "native static generic decoder only; no host audio output library"
   }
 }

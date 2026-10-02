@@ -5,6 +5,8 @@
 `a5a166ab0ba10eaad36eb90d1e4af26eadfdec0c`、Scarlet QEMU 11.1.0、CMake/Ninja/Meson、
 Python 3.13、Xcodeのswiftc/screencaptureを使用する。既存のNix shellを使用し、
 システム設定やパッケージをこのrepoのために変更しない。
+依存取得の`python3`は3.12以上が必要。Mac標準のXcode Python 3.9ではなく、
+既存開発環境のPythonを使う（検証時はNix Python 3.13.13）。
 
 ```sh
 python3 fetch-sources.py
@@ -28,6 +30,9 @@ export EASYRPG_EXISTING_PROJECT=/existing/Scarlet/projects/aarch64-limine-full
 
 検証時の正確なNix PATHは`docs/env.verified-mac.sh`に保持した。PATH以外に
 native CRT／Rust std、kernel・init・scarlet-ld・SWSのビルド済み入力が必要。
+音声試験には既存native SASも必要。検証環境では
+`.scarlet/cache/target/319e2609f5c16fad/aarch64-unknown-scarlet/release/sas`を読み取り利用する。
+別の場所にある場合は`EASYRPG_SAS_BINARY`を指定する。
 元projectの`.scarlet/cache/target/774b428ec77818cc`にはScarletUI
 `e6e00f11c95de371057899ec05b7a832d04adc7f`のnative rlibが必要で、
 `build-player-ui.sh`が期待するcrate名・hashは固定している。別cache／別toolchainで
@@ -42,6 +47,7 @@ Rust/C++のcacheや新規出力はrepo内へ隔離する。Cargoのpublic依存�
 bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet'
 bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet'
 bash port/build-player.sh
+bash port/build-audio-deps.sh
 bash port/build-player-ui.sh
 ```
 
@@ -55,7 +61,7 @@ cp "$EASYRPG_EXISTING_PROJECT/bsp/target/aarch64-unknown-none-elf/release/scarle
 正規に取得したゲームフォルダを指定し、毎回新しいoutputを使う:
 
 ```sh
-EASYRPG_YUME_SOURCE=/local/game/folder \
+EASYRPG_YUME_AUDIO_TEST=1 EASYRPG_YUME_SOURCE=/local/game/folder \
 EASYRPG_YUME_OUTPUT=evidence/qemu-yume-ui-rerun EASYRPG_YUME_SAVE_TEST=1 \
   bash port/reproduce-yume-ui.sh
 EASYRPG_YUME_SOURCE=/local/game/folder EASYRPG_UI_BACKEND=cpu \
@@ -70,3 +76,12 @@ GPU captureはQMP CPU surfaceがないため、当該QEMU PIDのMac windowだけ
 
 セーブはVM内の`/tmp/yume-saves`で確認し、二度native liblcf解析する。
 確認する再起動はPlayer processであり、OS電源断後の永続化は含まない。
+
+音声試験は`EASYRPG_YUME_AUDIO_TEST=1`で有効にする。既存SASをゲスト内で起動し、
+実ゲーム内のWAV／MP3／MIDIとWAV効果音を専用probeで再生した後、Playerを
+`--no-audio`なしで起動する。virtio-soundの出力を当該outputの`audio-output.wav`へ
+保存し、`audio-result.json`で形式・実サンプル・消費リング・終了状態を確認する。
+波形とゲームデータはローカルだけに残す。SASのglobal volumeはこの隔離VMの25%設定を
+そのまま使う。Macの音声設定や他のVMには触れない。MIDIはFM音源、OGG/Opus/MODは未対応。
+QEMUがWAVの長さ欄を0で残した場合は、raw録音を保存し、長さ欄だけ補正した
+`audio-output-finalized.wav`を別に作る。PCMの一致をSHA256で確認する。

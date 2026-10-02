@@ -41,6 +41,18 @@ int __cxa_atexit(void (*function)(void *),void *arg,void *dso) {
     struct finalizer *f=malloc(sizeof *f);if(!f)return -1;
     lock();*f=(struct finalizer){function,arg,dso,finalizers};finalizers=f;unlock();return 0;
 }
+struct cfinalizer { void (*function)(void); };
+static void call_cfinalizer(void *arg) {
+    struct cfinalizer *f=arg;
+    void (*function)(void)=f->function;
+    free(f);function();
+}
+int atexit(void (*function)(void)) {
+    struct cfinalizer *f=malloc(sizeof *f);if(!f)return -1;
+    f->function=function;
+    if(__cxa_atexit(call_cfinalizer,f,NULL)) { free(f);return -1; }
+    return 0;
+}
 void __cxa_finalize(void *dso) {
     for(;;) {
         lock();struct finalizer **f=&finalizers;

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Display adapter, using ScarletUI's existing SWS and SGFX paint backends.
 // Player still draws RPG Maker's small framebuffer; the backend scales it.
+mod audio;
 use scarlet_ui_core::{buffer::Buffer, color::Color, element::{Element, LayoutConstraints, UpdateResult},
     event::{Event, FocusEvent, Phase, WindowEvent}, geometry::{Point, Rect, Size},
     platform::{PlatformWindow, WindowDecoration, WindowPlacement},

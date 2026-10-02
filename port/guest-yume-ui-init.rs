@@ -7,6 +7,24 @@ fn main(){
     let info=Command::new("/bin/fixture-tool").args(["yume-info","/games/yume","3"]).output().unwrap();
     println!("YUME_PREFLIGHT status={:?} stdout={} stderr={}",info.status,String::from_utf8_lossy(&info.stdout),String::from_utf8_lossy(&info.stderr));
     if !info.status.success(){fail("Yume CP932/database preflight");}
+    let audio_test=std::path::Path::new("/etc/yume-audio-test").exists();
+    let mut audio_server=if audio_test {Some(Command::new("/bin/sas").spawn().unwrap())}else{None};
+    if let Some(server)=audio_server.as_mut() {
+        let deadline=Instant::now()+Duration::from_secs(10);
+        while !std::path::Path::new("/tmp/sas.sock").exists() {
+            if server.try_wait().unwrap().is_some()||Instant::now()>deadline{fail("SAS startup");}
+            thread::sleep(Duration::from_millis(20));
+        }
+        let probe=Command::new("/bin/scarlet-audio-probe")
+            .args(["/games/yume/Music/【FC】BGM_006.WAV","/games/yume/Music/BGM_030.mp3",
+                "/games/yume/Music/ゆめにっき.MID","/games/yume/Sound/決定音.WAV"])
+            .env("EASYRPG_SCARLET_AUDIO_TRACE","1").output().unwrap();
+        println!("YUME_AUDIO_PROBE status={:?} stdout={} stderr={}",probe.status,
+            String::from_utf8_lossy(&probe.stdout),String::from_utf8_lossy(&probe.stderr));
+        if !probe.status.success()||!String::from_utf8_lossy(&probe.stdout).contains("AUDIO_PROBE_OK") {
+            fail("native audio probe");
+        }
+    }
     let backend=if std::path::Path::new("/etc/yume-ui-cpu").exists(){"cpu"}else{"sgfx"};
     let mut server=Command::new("/bin/sws").env("SWS_BACKEND",backend).spawn().unwrap();
     let deadline=Instant::now()+Duration::from_secs(15);
@@ -18,9 +36,12 @@ fn main(){
     let save_test=std::path::Path::new("/etc/yume-save-test").exists();
     for session in 1..=if save_test {2}else{1} {
         let output=fs::File::create("/tmp/yume-player.txt").unwrap();
-        let mut player=Command::new("/bin/easyrpg-player")
-            .args(["--project-path","/games/yume","--save-path","/tmp/yume-saves","--encoding","932","--fullscreen","--no-audio","--no-rtp","--no-vsync","--no-log-color","--seed","1"])
+        let mut command=Command::new("/bin/easyrpg-player");
+        command.args(["--project-path","/games/yume","--save-path","/tmp/yume-saves","--encoding","932","--fullscreen","--no-rtp","--no-vsync","--no-log-color","--seed","1"]);
+        if !audio_test {command.arg("--no-audio");}
+        let mut player=command
             .env("SCARLET_UI_BACKEND",backend)
+            .env("EASYRPG_SCARLET_AUDIO_TRACE","1")
             .env("EASYRPG_SCARLET_UI_TRACE_INPUT","1")
             .env("HOME","/tmp/player-home").env("LANG","C").current_dir("/games/yume")
             .stdout(Stdio::from(output.try_clone().unwrap())).stderr(Stdio::from(output)).spawn().unwrap();
@@ -43,6 +64,10 @@ fn main(){
         }
     }
     if save_test {println!("YUME_SAVE_RESTART_LOAD_OK");}
+    if let Some(server)=audio_server.as_mut() {
+        if server.try_wait().unwrap().is_some(){fail("SAS exited during the game");}
+        println!("YUME_AUDIO_SERVER_ALIVE");
+    }
     thread::sleep(Duration::from_millis(300)); // Let the harness release Alt/F4 before QEMU closes QMP.
     println!("SCARLET_LOADER_SMOKE_OK");loop{thread::sleep(Duration::from_secs(1));}
 }

@@ -543,8 +543,9 @@ diff --git a/user/lib/scarlet-libc/include/stdlib.h b/user/lib/scarlet-libc/incl
  #ifdef __cplusplus
  extern "C" {
  #endif
-@@ -13,8 +16,12 @@
+@@ -13,8 +16,13 @@
  void free(void *);
++int atexit(void (*)(void));
  #if defined(__cplusplus)
  [[noreturn]] void abort(void);
 +[[noreturn]] void _Exit(int);
@@ -556,7 +557,7 @@ diff --git a/user/lib/scarlet-libc/include/stdlib.h b/user/lib/scarlet-libc/incl
  #endif
  char *realpath(const char *, char *);
  char *getenv(const char *);
-@@ -23,6 +30,17 @@
+@@ -23,6 +31,17 @@
  int abs(int);
  long labs(long);
  long long llabs(long long);

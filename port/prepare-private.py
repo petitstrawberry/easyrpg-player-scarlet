@@ -44,6 +44,8 @@ licenses = {
     'deps/pixman-0.44.2/COPYING': 'pixman.txt',
     'deps/libiconv-1.18/COPYING.LIB': 'libiconv-LGPL-2.1.txt',
     'deps/libm/LICENSE.txt': 'libm-MIT.txt',
+    'deps/speexdsp-1.2.1/COPYING': 'SpeexDSP-BSD-3-Clause.txt',
+    'deps/mpg123-1.33.7/COPYING': 'mpg123-LGPL-2.1.txt',
     'deps/scarlet-ui-display/LICENSE': 'ScarletUI-MIT.txt',
     'Scarlet/bundles/desktop/fs/share/fonts/MPLUS_FONTS_OFL.txt': 'MPLUS-OFL-1.1.txt',
 }
@@ -78,6 +80,10 @@ for name, patch in [('zlib', None), ('libpng', None), ('fmt', 'fmt-no-wide.patch
     entry = {'path': 'deps/' + name, 'url': data['url'], 'commit': data['commit']}
     if patch: entry['patch'] = patch
     manifest['git'].append(entry)
+for name in ['speexdsp','mpg123']:
+    data=json.loads((root/'deps/SOURCES.json').read_text())[name]
+    manifest['archives'].append({'path':f"deps/{name}-{data['version']}",
+        'url':data['url'],'sha256':data['sha256']})
 (dest / 'sources.lock.json').write_text(json.dumps(manifest, indent=2) + '\n')
 
 # Keep export auditing local; this file is not part of the remote repository.

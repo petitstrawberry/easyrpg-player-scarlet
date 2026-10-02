@@ -10,6 +10,8 @@
 /deps/pixman-0.44.2/
 /deps/libiconv-1.18/
 /deps/libm/
+/deps/speexdsp-1.2.1/
+/deps/mpg123-1.33.7/
 /deps/llvm-project/
 /build-*/
 /target/

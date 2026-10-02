@@ -1,6 +1,6 @@
 {
   "result": "PASS",
-  "Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+  "Player_sha256": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
   "ScarletUI_base": "e6e00f11c95de371057899ec05b7a832d04adc7f",
   "window": {
     "component": "ScarletUI Window<Spacer>",
@@ -12,7 +12,7 @@
       642,
       513
     ],
-    "title": "\u3086\u3081\u306b\u3063\u304d - EasyRPG Player",
+    "title": "ゆめにっき - EasyRPG Player",
     "corner_radius": 10,
     "transparent_surface": true,
     "rounded_clip": true,
@@ -20,11 +20,11 @@
     "rounded_silhouette_and_continuous_border_verified": true
   },
   "limits": [
-    "audio disabled",
-    "game rendering remains CPU pixman",
-    "virtual GPU only; real hardware throughput unverified",
-    "Player process restart verified; OS reboot persistence unverified",
-    "SWS platform title metadata setter remains a no-op; visible standard UI title updates correctly"
+    "FM MIDI timbre differs from Windows GM sound bank",
+    "OGG/Opus/MOD not enabled",
+    "Physical speakers, real hardware latency, and audio fidelity not measured",
+    "Game rendering remains CPU pixman; SGFX performs scaling/presentation",
+    "OS reboot save persistence and clean-machine native cache reconstruction unverified"
   ],
   "corner_regression_before_fix": {
     "defect": "Opaque game framebuffer erased the bottom rounded border after Window paint_overlay",
@@ -45,6 +45,310 @@
     }
   },
   "runs": {
+    "qemu-yume-ui-audio-final": {
+      "report": "evidence/qemu-yume-ui-audio-final/display-result.json",
+      "report_sha256": "b7ba663f9f44e0d69868bdd11b1e0c010db587915d06cb78cb483fda39c4d623",
+      "serial_sha256": "da6f383fb3268b6cb6a33310ab42e6efd5767648cd859c55d22c0dc036340b7a",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 205.172
+      },
+      "renderer": "ScarletUI SGFX",
+      "audio": {
+        "result": "PASS",
+        "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
+        "file": "audio-output-finalized.wav",
+        "sha256": "1e5c2f13de69265fcf3d6ff0d99b7f9859402f435b3b97e5092d8aacb8ee5723",
+        "header_finalization": {
+          "needed": true,
+          "raw_file": "audio-output.wav",
+          "raw_sha256": "797cbb72c083e0b8086a015564a4df14dc6d12e4e6dc7dd46bef7a2233ad3bb1",
+          "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
+          "modified_header_offsets": [
+            4,
+            5,
+            6,
+            7,
+            40,
+            41,
+            42,
+            43
+          ],
+          "pcm_unchanged_sha256": "ed772c6be2cc136de75460d1055d3d56cb39983257517cb98b779b9ba2c78716"
+        },
+        "sample_rate": 48000,
+        "channels": 2,
+        "format": "S16LE",
+        "frames": 9029102,
+        "duration_seconds": 188.106,
+        "nonzero_samples": 10229319,
+        "peak": 8009,
+        "rms": 349.422,
+        "clipped_samples": 0,
+        "decoders": [
+          {
+            "type": "wav",
+            "frames": "144000",
+            "peak": "26948",
+            "energy": "9713432752125",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV"
+          },
+          {
+            "type": "mp3",
+            "frames": "144000",
+            "peak": "10435",
+            "energy": "1158667725670",
+            "file": "/games/yume/Music/BGM_030.mp3"
+          },
+          {
+            "type": "midi",
+            "frames": "144000",
+            "peak": "9165",
+            "energy": "179485834493",
+            "file": "/games/yume/Music/ゆめにっき.MID"
+          }
+        ],
+        "playback_phases": [
+          {
+            "type": "wav",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV",
+            "nonzero_buffers_added": 264,
+            "device_consumed_frames_added": 192000
+          },
+          {
+            "type": "mp3",
+            "file": "/games/yume/Music/BGM_030.mp3",
+            "nonzero_buffers_added": 166,
+            "device_consumed_frames_added": 144000
+          },
+          {
+            "type": "midi",
+            "file": "/games/yume/Music/ゆめにっき.MID",
+            "nonzero_buffers_added": 166,
+            "device_consumed_frames_added": 144000
+          }
+        ],
+        "closed_streams": [
+          {
+            "written": "670080",
+            "consumed": "670080",
+            "nonzero_buffers": "839",
+            "peak": "32037",
+            "failed": "false"
+          },
+          {
+            "written": "6381120",
+            "consumed": "6381120",
+            "nonzero_buffers": "6489",
+            "peak": "9782",
+            "failed": "false"
+          },
+          {
+            "written": "1973760",
+            "consumed": "1973760",
+            "nonzero_buffers": "3955",
+            "peak": "10036",
+            "failed": "false"
+          }
+        ],
+        "limitations": [
+          "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
+          "Captured virtual device output; physical speaker listening not performed"
+        ]
+      },
+      "save_summaries": [
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        },
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        }
+      ],
+      "guest_inputs_sha256": {
+        "bin/easyrpg-player": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
+        "bin/fixture-tool": "44604ee669adfe0f8954653d6a3e5494bd1c7e73d7d9f95f197b065a95cab7fc",
+        "bin/sas": "aa071435004cad079ca0322dabd72564cd910e0a3387120b310d3ca677d89894",
+        "bin/scarlet-audio-probe": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
+        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
+        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
+        "bin/yume-test-init": "e83ad4c5963ac1eccaf8c92a34be28204ce1034d5d772c62dd5ce2e4dd917a09",
+        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
+        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
+      },
+      "fullscreen_toggle_verified": true,
+      "titlebar_close_verified": true,
+      "rounded_silhouette_and_continuous_border_verified": true
+    },
+    "qemu-yume-ui-audio-cpu-final": {
+      "report": "evidence/qemu-yume-ui-audio-cpu-final/display-result.json",
+      "report_sha256": "d664f7bdcd7a626e9ce01ba718c9fe0d349485e1a82b822e76f745c5dba6d412",
+      "serial_sha256": "65a3d6519fed304055f8bca3afe5c1dc8d7f3a509302b69fea5ea7d9f6a2761d",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 74.633
+      },
+      "renderer": "ScarletUI CPU",
+      "audio": {
+        "result": "PASS",
+        "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
+        "file": "audio-output-finalized.wav",
+        "sha256": "e4a82271bb451eadbea06a0c8ec3c7a383709103f744583f3baa191b1b8af6a6",
+        "header_finalization": {
+          "needed": true,
+          "raw_file": "audio-output.wav",
+          "raw_sha256": "b74e499dced801afaabaf59458215d3cb091d91a8fabc92ee35d38fd37a1931f",
+          "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
+          "modified_header_offsets": [
+            4,
+            5,
+            6,
+            7,
+            40,
+            41,
+            42,
+            43
+          ],
+          "pcm_unchanged_sha256": "add97d1ea0db2b0bc18ca1bfd2aeff5a06ab6b1ffce738c9e543974c5418fb0b"
+        },
+        "sample_rate": 48000,
+        "channels": 2,
+        "format": "S16LE",
+        "frames": 2991477,
+        "duration_seconds": 62.322,
+        "nonzero_samples": 2979070,
+        "peak": 8009,
+        "rms": 450.129,
+        "clipped_samples": 0,
+        "decoders": [
+          {
+            "type": "wav",
+            "frames": "144000",
+            "peak": "26948",
+            "energy": "9713432752125",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV"
+          },
+          {
+            "type": "mp3",
+            "frames": "144000",
+            "peak": "10435",
+            "energy": "1158667725670",
+            "file": "/games/yume/Music/BGM_030.mp3"
+          },
+          {
+            "type": "midi",
+            "frames": "144000",
+            "peak": "9165",
+            "energy": "179485834493",
+            "file": "/games/yume/Music/ゆめにっき.MID"
+          }
+        ],
+        "playback_phases": [
+          {
+            "type": "wav",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV",
+            "nonzero_buffers_added": 266,
+            "device_consumed_frames_added": 192000
+          },
+          {
+            "type": "mp3",
+            "file": "/games/yume/Music/BGM_030.mp3",
+            "nonzero_buffers_added": 164,
+            "device_consumed_frames_added": 144000
+          },
+          {
+            "type": "midi",
+            "file": "/games/yume/Music/ゆめにっき.MID",
+            "nonzero_buffers_added": 166,
+            "device_consumed_frames_added": 144000
+          }
+        ],
+        "closed_streams": [
+          {
+            "written": "670080",
+            "consumed": "670080",
+            "nonzero_buffers": "837",
+            "peak": "32037",
+            "failed": "false"
+          },
+          {
+            "written": "2323200",
+            "consumed": "2323200",
+            "nonzero_buffers": "2313",
+            "peak": "9782",
+            "failed": "false"
+          }
+        ],
+        "limitations": [
+          "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
+          "Captured virtual device output; physical speaker listening not performed"
+        ]
+      },
+      "save_summaries": [],
+      "guest_inputs_sha256": {
+        "bin/easyrpg-player": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
+        "bin/fixture-tool": "44604ee669adfe0f8954653d6a3e5494bd1c7e73d7d9f95f197b065a95cab7fc",
+        "bin/sas": "aa071435004cad079ca0322dabd72564cd910e0a3387120b310d3ca677d89894",
+        "bin/scarlet-audio-probe": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
+        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
+        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
+        "bin/yume-test-init": "e83ad4c5963ac1eccaf8c92a34be28204ce1034d5d772c62dd5ce2e4dd917a09",
+        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
+        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
+        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
+      },
+      "fullscreen_toggle_verified": true,
+      "titlebar_close_verified": false,
+      "rounded_silhouette_and_continuous_border_verified": true
+    }
+  },
+  "source_acquisition": "Pinned git revisions verified; new archive checksums and extraction verified; fresh Scarlet/Player forward and reverse patch checks pass.",
+  "screenshot_storage": "Local and Library only; excluded from this repository",
+  "Library_window_screenshot": "libfile_0dc6d7831b84819188a9ddee9064b3cc",
+  "Library_window_screenshot_version": 1,
+  "full_clean_machine_build": "unverified; requires existing native toolchain and Scarlet project cache",
+  "pre_audio_Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+  "audio_probe_sha256": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
+  "native_elf": {
+    "path": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/native-player-ui/easyrpg-player",
+    "sha256": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
+    "bytes": 20359280,
+    "elf_type": "EXEC",
+    "machine": "aarch64",
+    "osabi": 83,
+    "entry": 15387056,
+    "interpreter": null,
+    "needed": [],
+    "rpath": null,
+    "runpath": null,
+    "soname": null,
+    "tls": [],
+    "relocations": {},
+    "undefined_relocated_symbols": [],
+    "hash_tables": [],
+    "textrel": false,
+    "relr": false,
+    "symbol_versioning": false,
+    "init_fini": []
+  },
+  "audio_formats": [
+    "WAV/dr_wav",
+    "MP3/mpg123 generic",
+    "MIDI/FM synthesis",
+    "WAV SE"
+  ],
+  "audio_output": "Existing native SAS → /dev/audio0 → virtio-sound; 48 kHz S16LE stereo",
+  "pre_audio_runs": {
     "qemu-yume-ui-corner-order": {
       "report": "evidence/qemu-yume-ui-corner-order/display-result.json",
       "report_sha256": "8aa7d2b2a35e1ff5444038acbe697f8506a09007c873ddd056d60da8805291ff",
@@ -109,9 +413,11 @@
       "titlebar_close_verified": false
     }
   },
-  "source_acquisition": "Pinned git commits and archive checksums fetched; forward/reverse patch checks pass",
-  "screenshot_storage": "Local and Library only; excluded from this repository",
-  "Library_window_screenshot": "libfile_0dc6d7831b84819188a9ddee9064b3cc",
-  "Library_window_screenshot_version": 1,
-  "full_clean_machine_build": "unverified; requires existing native toolchain and Scarlet project cache"
+  "audio_capture_notes": "Raw QEMU WAV preserved. Only RIFF/data sizes corrected in a derivative; identical PCM hashes verified.",
+  "failed_capture_analysis": [
+    "qemu-yume-ui-audio-1",
+    "qemu-yume-ui-audio-cpu-1"
+  ],
+  "Library_window_screenshot_Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
+  "Library_window_screenshot_note": "Historical pre-audio standard-window screenshot; current audio evidence remains local."
 }

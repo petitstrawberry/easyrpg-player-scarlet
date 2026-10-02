@@ -18,6 +18,8 @@ patches. `sources.lock.json` records the exact source revisions and checksums.
 | zlib | zlib; `licenses/zlib.txt` |
 | libpng | libpng licenses; `licenses/libpng.txt` |
 | pixman | MIT-style; `licenses/pixman.txt` |
+| SpeexDSP 1.2.1 resampler | BSD-3-Clause; `licenses/SpeexDSP-BSD-3-Clause.txt` |
+| mpg123 1.33.7 decoder | LGPL-2.1; `licenses/mpg123-LGPL-2.1.txt` |
 | Rust libm 0.2.16 | MIT; `licenses/libm-MIT.txt` |
 | M PLUS UI font, fetched with Scarlet | SIL OFL 1.1; `licenses/MPLUS-OFL-1.1.txt` |
 | Original minimal game fixture generator | MIT; `port/fixture/LICENSE` |

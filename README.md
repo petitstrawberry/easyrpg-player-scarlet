@@ -3,7 +3,8 @@
 EasyRPG Player 0.8.1のAArch64 Scarlet native ABIへの試作移植。
 元のSDL2/SWS software backendと、ScarletUI標準Window＋SGFXへ接続した
 独立UI backendを保存する。ゲーム描画は320×240のCPU pixman、SGFXは
-nearest拡大・表示を担当する。音声は未対応。
+nearest拡大・表示を担当する。音声は既存native SASへ接続し、
+WAV・MP3・FM MIDIとWAV効果音を扱う。
 
 ScarletUI backendは標準のタイトルバー・アプリ名・角丸・閉じる／最大化／復元
 操作を使用する。F4で全画面とウィンドウを切り替え、F5でウィンドウを2倍／3倍にする。
@@ -16,6 +17,7 @@ OS再起動後の永続化と実機GPUの性能は未検証。
 
 - [依存取得と再実行](docs/REPRODUCE.md)
 - [ScarletUI接続](port/SCARLETUI-NATIVE.md)
+- [native音声と検証](port/AUDIO-NATIVE.md)
 - [ライセンスと第三者コード](THIRD-PARTY.md)
 - [検証結果](verification/latest.json)
 

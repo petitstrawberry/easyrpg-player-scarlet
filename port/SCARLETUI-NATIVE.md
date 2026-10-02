@@ -74,6 +74,7 @@ immutable native crate cache from the original Scarlet project are required.
 No packages or global settings are installed or changed.
 
 ```sh
+bash port/build-audio-deps.sh
 bash port/build-player-ui.sh
 /usr/bin/swiftc -module-cache-path build-host-ui/module-cache \
   port/qemu-window.swift -o build-host-ui/qemu-window
@@ -135,7 +136,7 @@ That initial binary and its native audit are preserved under
 
 ## Standard window integration verified
 
-The current static native Player SHA-256 is
+The pre-audio static native Player SHA-256 is
 `1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403`.
 `evidence/qemu-yume-ui-corner-order/display-result.json` is PASS (191.781 s),
 and `qemu-yume-ui-corner-order-cpu/display-result.json` is PASS (60.810 s), both
@@ -172,7 +173,10 @@ identity, source capture, and tested binary are recorded in
 
 ## Limits
 
-Audio/decoders remain disabled. Full maps/events and real GPU hardware throughput
+Native SAS audio and WAV/MP3/FM MIDI are now connected; see `AUDIO-NATIVE.md`
+for the separate audio regression and recording evidence. The pre-audio
+binary/audit remain in `evidence/native-player-ui-before-audio`.
+Full maps/events and real GPU hardware throughput
 are not certified. Game drawing remains CPU pixman; only scaling/presentation
 use SGFX. CPU fallback intentionally scales on the CPU. Standard ScarletUI
 widget chrome is now used; minimize/titlebar drag are wired but are not part of

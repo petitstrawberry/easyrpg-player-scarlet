@@ -27,6 +27,16 @@ cp evidence/native-player-ui/easyrpg-player evidence/native-fixture/fixture-tool
 cp -a "$EASYRPG_YUME_SOURCE" "$EASYRPG_YUME_GUEST/games/yume"
 printf '[output]\nscale = 1.0\n' > "$EASYRPG_YUME_GUEST/etc/sws/config.toml"
 EASYRPG_YUME_CHECK_ARGS=()
+if [[ "${EASYRPG_YUME_AUDIO_TEST:-0}" == 1 ]]; then
+  EASYRPG_SAS_BINARY="${EASYRPG_SAS_BINARY:-$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/319e2609f5c16fad/aarch64-unknown-scarlet/release/sas}"
+  cp "$EASYRPG_SAS_BINARY" "$EASYRPG_YUME_GUEST/bin/sas"
+  cp evidence/native-audio/scarlet-audio-probe "$EASYRPG_YUME_GUEST/bin/"
+  touch "$EASYRPG_YUME_GUEST/etc/yume-audio-test"
+  EASYRPG_YUME_CHECK_ARGS+=(--audio)
+  EASYRPG_AUDIO_OUTPUT="${EASYRPG_YUME_OUTPUT:-$PWD/evidence/qemu-yume-ui}"
+  mkdir -p "$EASYRPG_AUDIO_OUTPUT"
+  export EASYRPG_QEMU_AUDIO_WAV="$EASYRPG_AUDIO_OUTPUT/audio-output.wav"
+fi
 if [[ "${EASYRPG_UI_BACKEND:-sgfx}" == cpu ]]; then
   touch "$EASYRPG_YUME_GUEST/etc/yume-ui-cpu"
   EASYRPG_YUME_CHECK_ARGS+=(--cpu)

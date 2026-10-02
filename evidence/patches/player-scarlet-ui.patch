@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index a66e526..bf48668 100644
+index a66e526..4a486ba 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -571,7 +571,14 @@ if(APPLE AND NOT IOS AND NOT CMAKE_SYSTEM_NAME STREQUAL "tvOS")
@@ -18,7 +18,18 @@ index a66e526..bf48668 100644
  	target_sources(${PROJECT_NAME} PRIVATE
  		src/platform/sdl/sdl3_ui.cpp
  		src/platform/sdl/sdl3_ui.h)
-@@ -925,6 +932,9 @@ else()
+@@ -754,6 +761,10 @@ elseif(PLAYER_AUDIO_BACKEND STREQUAL "AESND")
+ 		src/platform/wii/audio.cpp
+ 		src/platform/wii/audio.h)
+ 	target_compile_definitions(${PROJECT_NAME} PUBLIC AUDIO_AESND=1)
++elseif(PLAYER_AUDIO_BACKEND STREQUAL "ScarletUI")
++	target_sources(${PROJECT_NAME} PRIVATE
++		src/platform/scarlet_ui/scarlet_audio.cpp
++		src/platform/scarlet_ui/scarlet_audio.h)
+ elseif(PLAYER_AUDIO_BACKEND STREQUAL ${PLAYER_TARGET_PLATFORM})
+ 
+ elseif(PLAYER_AUDIO_BACKEND STREQUAL "OFF")
+@@ -925,6 +936,9 @@ else()
  endif()
  
  # Detect all required libraries
@@ -28,7 +39,7 @@ index a66e526..bf48668 100644
  # PNG pulls in zlib which has a broken config when not both static and shared library are installed
  player_find_package(NAME PNG TARGET PNG::PNG REQUIRED CONFIG_BROKEN)
  player_find_package(NAME fmt TARGET fmt::fmt VERSION 5.2 REQUIRED)
-@@ -935,7 +945,7 @@ target_link_libraries(${PROJECT_NAME} PIXMAN::PIXMAN)
+@@ -935,7 +949,7 @@ target_link_libraries(${PROJECT_NAME} PIXMAN::PIXMAN)
  
  # Always enable Wine registry support on non-Windows, but not for console ports
  if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows"
@@ -37,7 +48,7 @@ index a66e526..bf48668 100644
  	target_compile_definitions(${PROJECT_NAME} PUBLIC HAVE_WINE=1)
  endif()
  
-@@ -1194,7 +1204,7 @@ if(PLAYER_WITH_WQY)
+@@ -1194,7 +1208,7 @@ if(PLAYER_WITH_WQY)
  endif()
  
  # Executable
@@ -46,7 +57,7 @@ index a66e526..bf48668 100644
  	if(APPLE)
  		set(EXE_NAME "EasyRPG-Player.app")
  		set_source_files_properties(${${PROJECT_NAME}_BUNDLE_ICON} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources")
-@@ -1205,7 +1215,9 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
+@@ -1205,7 +1219,9 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
  		set_target_properties(${EXE_NAME} PROPERTIES OUTPUT_NAME "EasyRPG Player")
  	else()
  		set(EXE_NAME ${PROJECT_NAME}_exe)
@@ -57,6 +68,17 @@ index a66e526..bf48668 100644
  			add_executable(${EXE_NAME} "src/platform/emscripten/main.cpp")
  		else()
  			add_executable(${EXE_NAME} "src/platform/sdl/main.cpp")
+@@ -1233,6 +1249,10 @@ if(PLAYER_BUILD_EXECUTABLE AND ${PLAYER_TARGET_PLATFORM} MATCHES "^SDL.*$" AND N
+ 	endif()
+ 
+ 	target_link_libraries(${EXE_NAME} ${PROJECT_NAME})
++	if(SCARLET_NATIVE AND PLAYER_HAS_AUDIO AND EXISTS "${SCARLET_AUDIO_PROBE_SOURCE}")
++		add_executable(scarlet-audio-probe "${SCARLET_AUDIO_PROBE_SOURCE}")
++		target_link_libraries(scarlet-audio-probe ${PROJECT_NAME})
++	endif()
+ 
+ 	if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
+ 		# Do not confuse this with our own -DUSE_SDL
 diff --git a/src/baseui.cpp b/src/baseui.cpp
 index e5fef26..cc7975d 100644
 --- a/src/baseui.cpp
@@ -235,16 +257,73 @@ new file mode 100644
 +    Player::Run();
 +    return Player::exit_code;
 +}
+diff --git a/src/platform/scarlet_ui/scarlet_audio.cpp b/src/platform/scarlet_ui/scarlet_audio.cpp
+new file mode 100644
+--- /dev/null
++++ b/src/platform/scarlet_ui/scarlet_audio.cpp
+@@ -0,0 +1,24 @@
++// EasyRPG Player; GPL-3.0-or-later.
++#include "scarlet_audio.h"
++#include "output.h"
++#include <cstring>
++
++extern "C" {
++void* ep_scarlet_audio_open(void (*callback)(void*, uint8_t*, uint32_t), void* userdata);
++void ep_scarlet_audio_close(void*);
++int ep_scarlet_audio_failed(const void*);
++}
++
++ScarletAudio::ScarletAudio(const Game_ConfigAudio& cfg) : GenericAudio(cfg) {
++    SetFormat(48000, AudioDecoder::Format::S16, 2);
++    stream = ep_scarlet_audio_open(Fill, this);
++    if (!stream) Output::Warning("Scarlet audio output unavailable; check that SAS is running");
++}
++ScarletAudio::~ScarletAudio() { ep_scarlet_audio_close(stream); }
++bool ScarletAudio::IsFailed() const { return stream && ep_scarlet_audio_failed(stream); }
++void ScarletAudio::Fill(void* owner, uint8_t* output, uint32_t bytes) {
++    auto& self = *static_cast<ScarletAudio*>(owner);
++    std::lock_guard<std::mutex> lock(self.mutex);
++    std::memset(output, 0, bytes);
++    self.Decode(output, bytes);
++}
+diff --git a/src/platform/scarlet_ui/scarlet_audio.h b/src/platform/scarlet_ui/scarlet_audio.h
+new file mode 100644
+--- /dev/null
++++ b/src/platform/scarlet_ui/scarlet_audio.h
+@@ -0,0 +1,20 @@
++// EasyRPG Player; GPL-3.0-or-later.
++#ifndef EP_SCARLET_AUDIO_H
++#define EP_SCARLET_AUDIO_H
++#include "audio_generic.h"
++#include <mutex>
++
++class ScarletAudio final : public GenericAudio {
++public:
++    explicit ScarletAudio(const Game_ConfigAudio& cfg);
++    ~ScarletAudio() override;
++    void LockMutex() const override { mutex.lock(); }
++    void UnlockMutex() const override { mutex.unlock(); }
++    bool IsReady() const { return stream != nullptr; }
++    bool IsFailed() const;
++private:
++    static void Fill(void*, uint8_t*, uint32_t);
++    mutable std::mutex mutex;
++    void* stream = nullptr;
++};
++#endif
 diff --git a/src/platform/scarlet_ui/ui.cpp b/src/platform/scarlet_ui/ui.cpp
 new file mode 100644
 --- /dev/null
 +++ b/src/platform/scarlet_ui/ui.cpp
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,132 @@
 +// EasyRPG Player; GPL-3.0-or-later, like the surrounding Player sources.
 +#include "ui.h"
 +#include "bitmap.h"
 +#include "output.h"
 +#include "player.h"
++#ifdef SUPPORT_AUDIO
++#include "scarlet_audio.h"
++#endif
 +
 +extern "C" {
 +struct ScarletUiEvent { uint32_t kind, code; int32_t value; };
@@ -306,8 +385,23 @@ new file mode 100644
 +    SetFrameRateSynchronized(false); // The Player's existing frame limiter owns game timing.
 +    bridge = ep_scarlet_ui_open(width, height, IsFullscreen());
 +    if (!bridge) Output::Error("ScarletUI display initialization failed");
++#ifdef SUPPORT_AUDIO
++    if (!Player::no_audio_flag) {
++        auto native_audio = std::make_unique<ScarletAudio>(cfg.audio);
++        if (native_audio->IsReady()) audio = std::move(native_audio);
++    }
++    if (!audio) audio = std::make_unique<EmptyAudio>(cfg.audio);
++#endif
 +}
-+ScarletUi::~ScarletUi() { ep_scarlet_ui_close(bridge); }
++ScarletUi::~ScarletUi() {
++#ifdef SUPPORT_AUDIO
++    audio.reset(); // Stop and join the callback before destroying its owner.
++#endif
++    ep_scarlet_ui_close(bridge);
++}
++#ifdef SUPPORT_AUDIO
++AudioInterface& ScarletUi::GetAudio() { return *audio; }
++#endif
 +bool ScarletUi::ProcessEvents() {
 +    ScarletUiEvent event;
 +    while (ep_scarlet_ui_poll(bridge, &event) > 0) {
@@ -358,7 +452,7 @@ diff --git a/src/platform/scarlet_ui/ui.h b/src/platform/scarlet_ui/ui.h
 new file mode 100644
 --- /dev/null
 +++ b/src/platform/scarlet_ui/ui.h
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,27 @@
 +// EasyRPG Player; GPL-3.0-or-later, like the surrounding Player sources.
 +#ifndef EP_SCARLET_UI_H
 +#define EP_SCARLET_UI_H
@@ -373,10 +467,16 @@ new file mode 100644
 +    void ToggleFullscreen() override;
 +    void ToggleZoom() override;
 +    void SetTitle(const std::string& title) override;
++#ifdef SUPPORT_AUDIO
++    AudioInterface& GetAudio() override;
++#endif
 +protected:
 +    void vGetConfig(Game_ConfigVideo& cfg) const override;
 +    bool vChangeDisplaySurfaceResolution(int width, int height) override;
 +private:
 +    void* bridge = nullptr;
++#ifdef SUPPORT_AUDIO
++    std::unique_ptr<AudioInterface> audio;
++#endif
 +};
 +#endif

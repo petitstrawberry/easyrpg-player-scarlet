@@ -188,7 +188,7 @@ runs are retained separately. They must not be counted as completed execution.
 
 The separately prepared source repository is
 `private-src/easyrpg-scarlet-native`, with the authorized private destination
-`https://github.com/petitstrawberry/easyrpg-scarlet-native`. Only port source, reviewable patches,
+`https://github.com/petitstrawberry/easyrpg-player-scarlet`. Only port source, reviewable patches,
 pinned dependency acquisition, license notices and text verification are
 eligible for the private push. Game data, game screenshots, VM images, native
 binaries, build/cache trees and credentials are excluded. `fetch-sources.py`

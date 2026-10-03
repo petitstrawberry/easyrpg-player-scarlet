@@ -63,6 +63,18 @@ It installs the resulting executable at `/bin/easyrpg-player` in the image.
 The bundle's checkout is used as source only. Build artifacts and compiler logs remain in the
 consuming project's cache. Removing the project cache removes these generated files.
 
+The script adapter still runs each time, but a successful source build records
+its inputs and executable hash in `dist/build-cache.json`. An unchanged build
+reuses the validated Player without source fetching, CMake configuration or
+compilation. Recipe/source changes, compiler or target-runtime changes, build
+flags, environment-file changes and changes to the reused native crate cache
+invalidate it. Missing or modified executables and incomplete builds do not
+count as cache hits. The first build after updating the recipe creates a new
+cache; subsequent image builds reuse it.
+
+Set `EASYRPG_BUNDLE_REBUILD=1` to force a source build. The finished executable
+is still checked as an AArch64 Scarlet static ELF before installing it.
+
 For an existing Player executable, set `EASYRPG_BUNDLE_BINARY` instead. You can also set
 `EASYRPG_BUNDLE_SHA256` to its expected SHA-256. The adapter checks the hash when provided
 and always requires an AArch64 Scarlet static executable.

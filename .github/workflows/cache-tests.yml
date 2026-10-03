@@ -1,0 +1,13 @@
+name: Source build cache
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          bash -n bundle/build-source.sh
+          python3 -m py_compile bundle/*.py tests/*.py
+          python3 -m unittest discover -s tests -v

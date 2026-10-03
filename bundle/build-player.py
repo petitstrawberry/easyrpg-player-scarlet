@@ -61,7 +61,7 @@ def build_source(repo, project):
     config = os.environ.get('EASYRPG_BUNDLE_ENV', '')
     if config:
         config = str(Path(config).expanduser().resolve(strict=True))
-    print(f'easyrpg-player bundle: source build in {work}', file=sys.stderr, flush=True)
+    print(f'easyrpg-player bundle: build cache at {work}', file=sys.stderr, flush=True)
     subprocess.run(['bash', str(repo / 'bundle/build-source.sh'), str(work), config, str(project)], check=True)
     return work / 'dist/easyrpg-player'
 

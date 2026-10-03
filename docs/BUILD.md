@@ -72,6 +72,9 @@ invalidate it. Missing or modified executables and incomplete builds do not
 count as cache hits. The first build after updating the recipe creates a new
 cache; subsequent image builds reuse it.
 
+Cache-control updates preserve an existing workspace with the same compiler
+recipe. The finished-executable stamp must still match before a build is skipped.
+
 Set `EASYRPG_BUNDLE_REBUILD=1` to force a source build. The finished executable
 is still checked as an AArch64 Scarlet static ELF before installing it.
 

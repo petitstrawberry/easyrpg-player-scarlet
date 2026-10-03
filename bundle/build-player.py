@@ -48,10 +48,33 @@ def build_source(repo, project):
         for path in sorted(source.rglob('*')) if source.is_dir() else [source]:
             if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc' and path.name != '.DS_Store':
                 inputs.append((path.relative_to(repo), path.read_bytes()))
+    # Cache control changes need not discard the compiler's workspace. Their
+    # contents still participate in build-cache.py's finished-artifact key.
+    controls = {Path('bundle/build-player.py'), Path('bundle/build-cache.py')}
+    recipe = [(relative, data) for relative, data in inputs if relative not in controls]
     identity = hashlib.sha256()
-    for relative, data in inputs:
+    for relative, data in recipe:
         identity.update(str(relative).encode() + b'\0' + hashlib.sha256(data).digest())
-    work = project / '.scarlet/cache/easyrpg-player' / identity.hexdigest()[:16]
+    cache = project / '.scarlet/cache/easyrpg-player'
+    work = cache / identity.hexdigest()[:16]
+    if not work.exists() and cache.is_dir():
+        # Reuse an older workspace with exactly the same compiler recipe. A
+        # missing/stale success stamp still requires a build; this only avoids
+        # fetching all sources and throwing away existing compiler outputs.
+        for candidate in sorted(cache.iterdir()):
+            if not candidate.is_dir():
+                continue
+            paths = []
+            for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port', 'bundle'):
+                source = candidate / name
+                paths.extend(sorted(source.rglob('*')) if source.is_dir() else [source])
+            existing = {path.relative_to(candidate): path.read_bytes() for path in paths
+                        if path.is_file() and '__pycache__' not in path.parts
+                        and path.suffix != '.pyc' and path.name != '.DS_Store'
+                        and path.relative_to(candidate) not in controls}
+            if existing == dict(recipe):
+                work = candidate
+                break
     work.mkdir(parents=True, exist_ok=True)
     for relative, data in inputs:
         destination = work / relative

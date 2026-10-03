@@ -93,7 +93,14 @@ def input_key(config=''):
                 file('native/' + str(library), library)
     manifest = json.loads((ROOT / 'sources.lock.json').read_text())
     for source in manifest['git']:
-        git_tree('source/' + source['path'], ROOT / source['path'])
+        # zlib's CMake recipe renames the shipped zconf.h to zconf.h.included
+        # and generates its own header from zconf.h.cmakein. It is not an input
+        # to this CMake build; counting its removal prevents the first cache hit.
+        scopes = ('.', ':!zconf.h') if source['path'] == 'deps/zlib' else ('.',)
+        git_tree('source/' + source['path'], ROOT / source['path'], scopes)
+    for path in (ROOT / 'Scarlet/user/lib/scarlet-libc/Cargo.lock',
+                 ROOT / 'Scarlet/user/lib/sws-client-c/Cargo.lock'):
+        file('rust-dependency-lock/' + str(path.relative_to(ROOT)), path)
     for source in manifest['archives']:
         tree('archive/' + source['path'], ROOT / source['path'])
     llvm = os.environ.get('EASYRPG_LLVM_SOURCE')

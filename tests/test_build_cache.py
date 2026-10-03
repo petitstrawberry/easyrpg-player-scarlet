@@ -10,6 +10,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+import runpy
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -55,7 +57,8 @@ class SourceCacheTest(unittest.TestCase):
         (tools / 'clang').write_text('#!/bin/sh\nexit 0\n')
         (tools / 'clang').chmod(0o755)
         (self.work / 'env.sh').write_text('export PATH="$SCARLET_RUST_TOOLCHAIN/bin:$PATH"\n'
-                                        'export CARGO_HOME="$PWD/cargo-home" CARGO_TARGET_DIR="$PWD/target"\n')
+                                        'export CARGO_HOME="$PWD/cargo-home" CARGO_TARGET_DIR="$PWD/target"\n'
+                                        'mkdir -p build-support\n')
         (self.work / 'fetch-sources.py').write_text(
             'from pathlib import Path\np=Path("build-support/fetch-count")\n'
             'p.write_text(str(int(p.read_text())+1 if p.exists() else 1))\n')
@@ -124,6 +127,53 @@ class SourceCacheTest(unittest.TestCase):
         compiler.write_text('#!/bin/sh\n# compiler-2\nexit 0\n')
         self.run_build()
         self.assertEqual(self.count(), 3)
+
+    def test_zlib_generated_header_rename_does_not_invalidate(self):
+        source = self.work / 'deps/zlib'
+        source.mkdir(parents=True)
+        (source / 'zconf.h').write_text('shipped header')
+        (source / 'zconf.h.cmakein').write_text('actual CMake input')
+        (source / '.gitignore').write_text('zconf.h.included\n')
+        subprocess.run(['git', 'init', '-q', str(source)], check=True)
+        subprocess.run(['git', '-C', str(source), 'add', '.'], check=True)
+        subprocess.run(['git', '-C', str(source), '-c', 'user.name=Cache Test',
+                        '-c', 'user.email=cache@example.invalid', 'commit', '-qm', 'fixture'], check=True)
+        (self.work / 'sources.lock.json').write_text(json.dumps({
+            'git': [{'path': 'deps/zlib'}], 'archives': []}))
+        build = self.work / 'port/build-player.sh'
+        build.write_text(build.read_text() +
+                         '\nif [[ -f deps/zlib/zconf.h ]]; then mv deps/zlib/zconf.h deps/zlib/zconf.h.included; fi\n')
+        self.run_build()
+        self.assertTrue((self.work / 'dist/build-cache.json').exists())
+        self.run_build()
+        self.assertEqual(self.count(), 1)
+        (source / 'zconf.h.cmakein').write_text('changed CMake input')
+        self.run_build()
+        self.assertEqual(self.count(), 2)
+
+    def test_control_update_reuses_workspace_but_checks_success_stamp(self):
+        project = self.root / 'project'
+        old = project / '.scarlet/cache/easyrpg-player/old-workspace-key'
+        old.mkdir(parents=True)
+        for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port', 'bundle'):
+            source = self.work / name
+            if source.is_dir():
+                shutil.copytree(source, old / name)
+            else:
+                shutil.copy2(source, old / name)
+        control = self.work / 'bundle/build-cache.py'
+        control.write_text(control.read_text() + '\n# updated cache control\n')
+        build_source = runpy.run_path(str(REPO / 'bundle/build-player.py'))['build_source']
+        with patch.dict(os.environ, self.environment, clear=True):
+            binary = build_source(self.work, project)
+            self.assertEqual(binary, old / 'dist/easyrpg-player')
+            build_source(self.work, project)
+            self.assertEqual((old / 'build-support/build-count').read_text().strip(), '1')
+            control.write_text(control.read_text() + '\n# another control update\n')
+            build_source(self.work, project)
+            self.assertEqual((old / 'build-support/build-count').read_text().strip(), '2')
+            (self.work / 'port/new-input').write_text('compiler recipe change')
+            self.assertNotEqual(build_source(self.work, project), binary)
 
     def test_corrupt_missing_binary_and_stamp_rebuild(self):
         self.run_build()

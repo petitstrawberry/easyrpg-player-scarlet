@@ -467,8 +467,10 @@
         "src/video/SDL_video.c",
         "src/video/scarlet/SDL_scarletvideo.c"
       ],
-      "published": false,
-      "fresh_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad"
+      "published": true,
+      "fresh_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
+      "remote_commit_verified": "b6d2226da883f565c251f66838336d4d0bf66d1d",
+      "public_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad"
     },
     "Player": {
       "repository": "petitstrawberry/Player",
@@ -494,8 +496,10 @@
         "src/utils.cpp",
         "src/utils.h"
       ],
-      "published": false,
-      "fresh_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e"
+      "published": true,
+      "fresh_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
+      "remote_commit_verified": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
+      "public_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e"
     },
     "liblcf": {
       "repository": "petitstrawberry/liblcf",
@@ -508,8 +512,10 @@
         "CMakeLists.txt",
         "src/encoder.cpp"
       ],
-      "published": false,
-      "fresh_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b"
+      "published": true,
+      "fresh_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
+      "remote_commit_verified": "61a95e445b55942f65539a59f5e5fda27754f5bc",
+      "public_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b"
     },
     "fmt": {
       "repository": "petitstrawberry/fmt",
@@ -522,11 +528,63 @@
         "include/fmt/format.h",
         "src/format.cc"
       ],
-      "published": false,
-      "fresh_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f"
+      "published": true,
+      "fresh_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f",
+      "remote_commit_verified": "c679826fd6ee70da89fe6910f4c11f033b978c41",
+      "public_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f"
     }
   },
-  "source_acquisition": "Fresh local-mirror fetch verified eight Git pins and five archive checksums; published fork access pending.",
-  "publication_status": "LOCAL_READY; public forks not created; no PR",
-  "historical_audio_verification_commit": "30d46492465aef298934a2f3230c0a3fa15bc834"
+  "source_acquisition": "PASS: fresh fetch from published GitHub URLs verified eight Git pins, four fork trees and five archive checksums; no local Git mirrors. Native toolchain/cache reconstruction remains unverified.",
+  "publication_status": "PUBLISHED: four public forks with scarlet-native branches; integration repository remains private; no PR",
+  "historical_audio_verification_commit": "30d46492465aef298934a2f3230c0a3fa15bc834",
+  "fork_publication": {
+    "result": "PASS",
+    "verified_at": "2026-10-03T01:08:39.583847+00:00",
+    "approved_public_forks": true,
+    "repositories": {
+      "SDL": {
+        "repository": "petitstrawberry/SDL",
+        "parent": "libsdl-org/SDL",
+        "private": false,
+        "commit": "b6d2226da883f565c251f66838336d4d0bf66d1d",
+        "tree": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
+        "public_fetch_clean": true
+      },
+      "Player": {
+        "repository": "petitstrawberry/Player",
+        "parent": "EasyRPG/Player",
+        "private": false,
+        "commit": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
+        "tree": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
+        "public_fetch_clean": true
+      },
+      "liblcf": {
+        "repository": "petitstrawberry/liblcf",
+        "parent": "EasyRPG/liblcf",
+        "private": false,
+        "commit": "61a95e445b55942f65539a59f5e5fda27754f5bc",
+        "tree": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
+        "public_fetch_clean": true
+      },
+      "fmt": {
+        "repository": "petitstrawberry/fmt",
+        "parent": "fmtlib/fmt",
+        "private": false,
+        "commit": "c679826fd6ee70da89fe6910f4c11f033b978c41",
+        "tree": "75a9419b36909eaa278544c37ab1a7205782394f",
+        "public_fetch_clean": true
+      }
+    },
+    "source_fetch": {
+      "git_pins": 8,
+      "archives_checksum_verified": 5,
+      "archive_inputs": "existing authorized public source cache",
+      "local_git_mirrors_used": false,
+      "log_sha256": "3d672d4d43cc56332a6445fa1b18e845d82ee26dddfae73d6fa9dcda8ab64fc5"
+    },
+    "PR_created": false,
+    "integration_main_modified": false,
+    "native_code_changed_since_qemu_tests": false,
+    "clean_native_toolchain_rebuild": false
+  }
 }

@@ -15,13 +15,13 @@ export EASYRPG_LLVM_SOURCE=/existing/rust-scarlet/src/llvm-project
 export EASYRPG_EXISTING_PROJECT=/existing/Scarlet/projects/aarch64-limine-full
 ```
 
-この移行のfork公開前はlocal mirrorを指定する。公開後は引数なしで取得できる。
+公開済みforkから引数なしで取得できる。オフライン検証ではlocal mirrorを指定できる。
 固定commitは`sources.lock.json`。Playerは1つのsource取得で両UIを扱う。
 
 ```sh
-python3 fetch-sources.py --local-git-root /local/forks
-# fork公開後:
 python3 fetch-sources.py
+# オフライン検証用:
+# python3 fetch-sources.py --local-git-root /local/forks
 # LLVMがない場合だけ --with-llvm を追加する。
 bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet'
 bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet'

@@ -20,9 +20,9 @@ SDL2は既存native SWS software backendを使う。音声はどちらも同じG
 それらの差分パッチはbuild時に重ねない。ScarletとScarletUIは既存の所有repoを参照し、
 未反映の最小補完とrenderer sourceをこの試作に保持する。
 
-現時点の4つのforkはローカル準備済みで、GitHubへの公開はまだ実施していない。
-公開前は`fetch-sources.py --local-git-root /local/forks`で同じcommitを検証できる。
-公開後は通常の`fetch-sources.py`で取得する。
+4つのforkの`scarlet-native`ブランチはGitHubへ公開済み。
+通常の`fetch-sources.py`で固定commitを取得する。
+オフライン検証では`fetch-sources.py --local-git-root /local/forks`も利用できる。
 
 - [依存取得・再実行と環境変数](docs/REPRODUCE.md)
 - [forkへの移行と各commit](docs/COMPONENT-FORKS.md)

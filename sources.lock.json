@@ -3,8 +3,7 @@
     {
       "path": "Scarlet",
       "url": "https://github.com/petitstrawberry/Scarlet.git",
-      "commit": "3cb005eaf2d7d402b29ea5a38e394e681fa9f7ce",
-      "patch": "scarlet-native.patch"
+      "commit": "58e75a60f9456ce8138a0f713d49217f5f7d3d97"
     },
     {
       "path": "Player",
@@ -60,6 +59,11 @@
         "url": "https://github.com/fmtlib/fmt.git",
         "commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21"
       }
+    },
+    {
+      "path": "ScarletUI",
+      "url": "https://github.com/petitstrawberry/scarlet-ui.git",
+      "commit": "c51f101e2c4891a346ff140a219e1fa291569394"
     }
   ],
   "archives": [
@@ -74,11 +78,6 @@
       "sha256": "3b08f5f4f9b4eb82f151a7040bfd6fe6c6fb922efe4b1659c66ea933276965e8"
     },
     {
-      "path": "deps/libm",
-      "url": "https://static.crates.io/crates/libm/libm-0.2.16.crate",
-      "sha256": "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
-    },
-    {
       "path": "deps/speexdsp-1.2.1",
       "url": "https://downloads.xiph.org/releases/speex/speexdsp-1.2.1.tar.gz",
       "sha256": "8c777343e4a6399569c72abc38a95b24db56882c83dbdb6c6424a5f4aeb54d3d"
@@ -90,11 +89,6 @@
     }
   ],
   "external": {
-    "ScarletUI": {
-      "url": "https://github.com/petitstrawberry/scarlet-ui.git",
-      "commit": "e6e00f11c95de371057899ec05b7a832d04adc7f",
-      "note": "Two display crates are included as MIT source; other native crates use the verified Scarlet project cache."
-    },
     "SGFX": {
       "url": "https://github.com/petitstrawberry/sgfx.git",
       "commit": "5ea41a0dfd6992bb1c0fce06c8e65425dc978140"

@@ -1,41 +1,94 @@
-# EasyRPG Player / Scarlet native
+# EasyRPG Player for Scarlet
 
-EasyRPG Player 0.8.1のAArch64 Scarlet native ABI向け試作。
-Playerは1本の`scarlet`ブランチへ統合し、同じ実行ファイルでUIと音声を選ぶ。
+Play RPG Maker 2000 and 2003 games on Scarlet OS with [EasyRPG Player](https://github.com/EasyRPG/Player).
+This repository provides an AArch64 application bundle for `cargo-scarlet`.
 
-```sh
-EASYRPG_UI=scarletui SCARLET_UI_BACKEND=sgfx EASYRPG_AUDIO=sas easyrpg-player --project-path /games/yume
-EASYRPG_UI=scarletui SCARLET_UI_BACKEND=cpu EASYRPG_AUDIO=sas easyrpg-player --project-path /games/yume
-EASYRPG_UI=sdl2 SDL_VIDEODRIVER=scarlet SDL_RENDER_DRIVER=software EASYRPG_AUDIO=sas easyrpg-player --project-path /games/yume
-EASYRPG_UI=scarletui EASYRPG_AUDIO=off easyrpg-player --project-path /games/yume
+The default interface uses ScarletUI window decorations and SGFX for presentation and scaling.
+An SDL2 interface and a CPU rendering fallback are also available. Audio uses Scarlet's SAS service,
+with support for WAV, MP3 and MIDI through the built-in FM synthesizer.
+
+## Install with cargo-scarlet
+
+Add the bundle to your Scarlet project's `scarlet.toml`:
+
+```toml
+[[images.rootfs.layers]]
+kind = "bundle"
+source = { git = "https://github.com/petitstrawberry/easyrpg-player-scarlet.git", branch = "main" }
 ```
 
-UIの既定値はScarletUI、音声はSAS。未知のモードは終了コード2で拒否する。
-ScarletUIの標準タイトルバー・角丸、SGFXでのnearest拡大表示、CPU描画の選択を維持する。
-SDL2は既存native SWS software backendを使う。音声はどちらも同じGenericAudio＋SASを使う。
-ゲーム描画は320×240のCPU pixman。WAV・MP3・FM MIDIとWAV効果音を扱う。
+For a local checkout, use `path = "../easyrpg-player-scarlet/bundle.toml"` instead of `source`.
+Paths are relative to the project manifest. To pin the bundle definition, replace `branch` with
+`rev = "<full commit SHA>"`.
 
-このrepoはbuild/reproduceの入口。SDL2・Player・liblcf・fmtの変更は各forkの
-`scarlet`ブランチで管理し、`sources.lock.json`でcommitを固定する。
-それらの差分パッチはbuild時に重ねない。ScarletとScarletUIは既存の所有repoを参照し、
-未反映の最小補完とrenderer sourceをこの試作に保持する。
+Configure the [build environment](docs/BUILD.md), then generate your project image:
 
-4つのforkの`scarlet`ブランチはGitHubへ公開済み。
-通常の`fetch-sources.py`で固定commitを取得する。
-オフライン検証では`fetch-sources.py --local-git-root /local/forks`も利用できる。
+```sh
+cargo scarlet image --project /path/to/scarlet-project --release
+```
 
-`cargo-scarlet`のprojectから、repo直下の`bundle.toml`をbundle layerとして利用できる。
-AArch64 Playerを利用側projectのcacheでビルドして`/bin/easyrpg-player`へ組み込む。
-ビルド済みPlayerの指定も可能。[組込手順](docs/BUNDLE.md)を参照する。
+The bundle installs `/bin/easyrpg-player`. Your project must provide SWS/SGFX for the desktop
+and SAS for audio. Game data is supplied separately.
 
-- [依存取得・再実行と環境変数](docs/REPRODUCE.md)
-- [cargo-scarlet bundleへの組込](docs/BUNDLE.md)
-- [forkへの移行と各commit](docs/COMPONENT-FORKS.md)
-- [既存ScarletUI接続](port/SCARLETUI-NATIVE.md)
-- [native音声](port/AUDIO-NATIVE.md)
-- [ライセンス](THIRD-PARTY.md)
-- [検証結果](verification/latest.json)
+If you already have a built Player, you can use it directly:
 
-ゲーム素材・録音・画像・ゲーム入りVM・実行ファイル・build/cache・認証情報は含めない。
-MIDIはFM音源。実機の音質・遅延・GPU性能と、OS再起動後のセーブ永続化は未検証。
-上流へのPRは作成していない。
+```sh
+EASYRPG_BUNDLE_BINARY=/absolute/path/to/easyrpg-player \
+cargo scarlet image --project /path/to/scarlet-project --release
+```
+
+Python 3.12 or newer is required for both installation methods. Source builds currently require
+the custom Scarlet Rust toolchain and an existing ScarletUI crate cache; see [Building](docs/BUILD.md)
+for the required tools and configuration.
+
+## Run a game
+
+Copy the game directory, including `RPG_RT.ldb` and `RPG_RT.lmt`, into your Scarlet filesystem:
+
+```sh
+easyrpg-player --project-path /games/my-game
+```
+
+Use `--fullscreen` to start in fullscreen mode. Saves are written to the game directory by default.
+To use a separate, existing save directory:
+
+```sh
+easyrpg-player --project-path /games/my-game --save-path /home/user/saves/my-game --fullscreen
+```
+
+## Display and audio options
+
+The same executable supports these environment variables:
+
+| Variable | Values | Default |
+| --- | --- | --- |
+| `EASYRPG_UI` | `scarletui`, `sdl2` | `scarletui` |
+| `SCARLET_UI_BACKEND` | `sgfx`, `cpu` (ScarletUI only) | `sgfx` |
+| `EASYRPG_AUDIO` | `sas`, `off` | `sas` |
+
+Use the CPU fallback:
+
+```sh
+SCARLET_UI_BACKEND=cpu easyrpg-player --project-path /games/my-game
+```
+
+Use SDL2's Scarlet software backend:
+
+```sh
+EASYRPG_UI=sdl2 SDL_VIDEODRIVER=scarlet SDL_RENDER_DRIVER=software \
+easyrpg-player --project-path /games/my-game
+```
+
+Set `EASYRPG_AUDIO=off` to disable audio. Unknown UI or audio values are rejected.
+
+## Sources and licensing
+
+The application is based on EasyRPG Player 0.8.1. Component changes live in the `scarlet` branches
+of [Player](https://github.com/petitstrawberry/Player/tree/scarlet),
+[SDL](https://github.com/petitstrawberry/SDL/tree/scarlet),
+[liblcf](https://github.com/petitstrawberry/liblcf/tree/scarlet) and
+[fmt](https://github.com/petitstrawberry/fmt/tree/scarlet).
+[sources.lock.json](sources.lock.json) pins the component and Scarlet/ScarletUI source revisions.
+
+EasyRPG Player is licensed under GPL-3.0-or-later. Dependencies retain their own licenses;
+see [Third-party notices](THIRD-PARTY.md).

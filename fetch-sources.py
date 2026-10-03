@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch pinned public source and apply local patches; never fetch game data."""
+"""Fetch pinned public sources; never fetch game data."""
 import argparse, hashlib, json, pathlib, subprocess, sys, tarfile, urllib.request
 
 if sys.version_info < (3, 12):
@@ -23,7 +23,6 @@ if a.with_llvm:
     entries.append({'path': 'deps/llvm-project', 'url': data['url'], 'commit': data['commit']})
 for data in entries:
     directory = root / data['path']
-    patch = root / 'evidence/patches' / data['patch'] if data.get('patch') else None
     fetch_url = data['url']
     if a.local_git_root:
         mirror = a.local_git_root / data['url'].rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')
@@ -36,20 +35,7 @@ for data in entries:
         git('remote', 'add', 'origin', data['url'], cwd=directory)
         git('fetch', '-q', '--depth=1', fetch_url, data['commit'], cwd=directory)
         git('checkout', '-q', '--detach', 'FETCH_HEAD', cwd=directory)
-        if patch:
-            git('apply', '--check', str(patch), cwd=directory)
-            git('apply', str(patch), cwd=directory)
     assert git('rev-parse', 'HEAD', cwd=directory) == data['commit'], data['path']
-    if patch:
-        reverse = subprocess.run(['git', 'apply', '--reverse', '--check', str(patch)],
-            cwd=directory, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        if reverse.returncode and not a.verify_only:
-            # Resume a failed fresh fetch only when the pinned tree is clean.
-            git('diff', '--exit-code', cwd=directory)
-            assert not git('ls-files', '--others', '--exclude-standard', cwd=directory)
-            git('apply', '--check', str(patch), cwd=directory)
-            git('apply', str(patch), cwd=directory)
-        git('apply', '--reverse', '--check', str(patch), cwd=directory)
     print('Verified', data['path'], data['commit'])
 
 for data in manifest['archives']:

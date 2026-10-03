@@ -1,13 +1,12 @@
 # Third-party sources and licenses
 
-This is a collection of separately licensed port sources and upstream patches,
-not a relicensing of the components. Preserve upstream notices when applying
-patches. `sources.lock.json` records the exact source revisions and checksums.
+This repository combines separately licensed application and build components.
+Each component retains its upstream license and notices. `sources.lock.json` records the exact source revisions and checksums.
 
 | Component | License / saved notice |
 | --- | --- |
 | EasyRPG Player, native Player/UI changes | GPL-3.0-or-later; `licenses/EasyRPG-Player-GPL-3.0.txt` |
-| liblcf and CP932 option patch | MIT; `licenses/liblcf-MIT.txt` |
+| liblcf and CP932 support | MIT; `licenses/liblcf-MIT.txt` |
 | Scarlet, native libc extensions | MIT; `licenses/Scarlet-MIT.txt` |
 | ScarletUI platform/renderer and scaled-buffer extension; Rust bridge | MIT; `licenses/ScarletUI-MIT.txt` |
 | SDL2 native SWS backend | zlib; `licenses/SDL2-zlib.txt` |
@@ -22,12 +21,9 @@ patches. `sources.lock.json` records the exact source revisions and checksums.
 | mpg123 1.33.7 decoder | LGPL-2.1; `licenses/mpg123-LGPL-2.1.txt` |
 | Rust libm 0.2.16 | MIT; `licenses/libm-MIT.txt` |
 | M PLUS UI font, fetched with Scarlet | SIL OFL 1.1; `licenses/MPLUS-OFL-1.1.txt` |
-| Original minimal game fixture generator | MIT; `port/fixture/LICENSE` |
 
 SGFX and native Rust runtime are external build inputs; their upstream
-licenses remain with the pinned upstream sources. Two small SPIR-V cube
-shaders are preserved as required inputs to the older native interoperability
-probe, rather than including generated executables or archives.
+licenses remain with the pinned upstream sources.
 
 Yume Nikki is separate copyrighted freeware. No game data, game screenshot,
 RPG_RT executable, or game-containing image is stored in this repository.

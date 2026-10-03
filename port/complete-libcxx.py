@@ -2,8 +2,8 @@
 """Replace only the no-ABI exception object, without editing LLVM checkout."""
 import os,pathlib,shlex,subprocess
 root=pathlib.Path(__file__).resolve().parent.parent
-llvm=pathlib.Path(os.environ.get('EASYRPG_LLVM_SOURCE','/Users/petitstrawberry/Development/Rust/rust-scarlet/src/llvm-project'))
-overlay=root/'evidence/native-compat/libcxx-overlay'
+llvm=pathlib.Path(os.environ['EASYRPG_LLVM_SOURCE'])
+overlay=root/'build-support/compat/libcxx-overlay'
 (overlay/'support/runtime').mkdir(parents=True,exist_ok=True)
 source=(llvm/'libcxx/src/exception.cpp').read_text()
 source='#include <__config>\n#if _LIBCPP_HAS_EXCEPTIONS\n#error Scarlet fallback requires an entirely no-exceptions native link\n#endif\n'+source

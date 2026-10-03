@@ -1,6 +1,0 @@
-cmake_minimum_required(VERSION 3.16)
-project(scarlet_game_fixture LANGUAGES CXX)
-set(CMAKE_CXX_STANDARD 17)
-find_package(liblcf CONFIG REQUIRED)
-add_executable(fixture-tool fixture-tool.cpp)
-target_link_libraries(fixture-tool PRIVATE liblcf::liblcf)

@@ -43,8 +43,7 @@ def build_source(repo, project):
     # Only recipe inputs are copied; never import game data, existing builds,
     # credentials, env.local.sh, or the repository's Git/cache directories.
     inputs = []
-    for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port',
-                 'deps/scarlet-ui-display', 'evidence/patches'):
+    for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port', 'bundle'):
         source = repo / name
         for path in sorted(source.rglob('*')) if source.is_dir() else [source]:
             if path.is_file() and '__pycache__' not in path.parts and path.suffix != '.pyc' and path.name != '.DS_Store':
@@ -63,8 +62,8 @@ def build_source(repo, project):
     if config:
         config = str(Path(config).expanduser().resolve(strict=True))
     print(f'easyrpg-player bundle: source build in {work}', file=sys.stderr, flush=True)
-    subprocess.run(['bash', str(repo / 'bundle/build-source.sh'), str(work), config], check=True)
-    return work / 'evidence/native-player-unified/easyrpg-player'
+    subprocess.run(['bash', str(repo / 'bundle/build-source.sh'), str(work), config, str(project)], check=True)
+    return work / 'dist/easyrpg-player'
 
 
 def main():

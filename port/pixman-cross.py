@@ -26,4 +26,4 @@ needs_exe_wrapper = true
 [built-in options]
 c_link_args = {links!r}
 '''
-(root/'evidence/pixman-cross.ini').write_text(text)
+(root/'build-support/pixman-cross.ini').write_text(text)

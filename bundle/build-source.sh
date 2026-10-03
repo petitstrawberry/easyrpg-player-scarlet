@@ -2,16 +2,30 @@
 # SPDX-License-Identifier: MIT
 set -euo pipefail
 if [[ -n "${2:-}" ]]; then source "$2"; fi
+EASYRPG_BUNDLE_PROJECT="${3:-$PWD}"
+export EASYRPG_EXISTING_PROJECT="${EASYRPG_EXISTING_PROJECT:-$EASYRPG_BUNDLE_PROJECT}"
+EASYRPG_BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$1"
 source env.sh
-: "${EASYRPG_LLVM_SOURCE:?Set to the existing LLVM source used by the Scarlet runtime}"
-: "${EASYRPG_EXISTING_PROJECT:?Set to the project containing the verified ScarletUI native cache}"
-test -d "$EASYRPG_LLVM_SOURCE/runtimes"
-test -d "$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps"
 for EASYRPG_BUILD_TOOL in python3 git cargo rustc cmake ninja meson llvm-ar llvm-nm; do
   command -v "$EASYRPG_BUILD_TOOL" >/dev/null || { echo "Missing build tool: $EASYRPG_BUILD_TOOL" >&2; exit 1; }
 done
-python3 fetch-sources.py
+if [[ -z "${EASYRPG_LLVM_SOURCE:-}" ]]; then
+  EASYRPG_LLVM_SOURCE="$(python3 "$EASYRPG_BUNDLE_DIR/find-llvm.py" "$PWD" "$EASYRPG_BUNDLE_PROJECT")"
+fi
+if [[ -z "${EASYRPG_LLVM_SOURCE:-}" ]]; then
+  echo 'Fetching the pinned LLVM source for the Player build.' >&2
+  python3 fetch-sources.py --with-llvm
+  EASYRPG_LLVM_SOURCE="$PWD/deps/llvm-project"
+else
+  python3 fetch-sources.py
+fi
+export EASYRPG_LLVM_SOURCE
+test -d "$EASYRPG_LLVM_SOURCE/runtimes" || { echo "LLVM source has no runtimes directory: $EASYRPG_LLVM_SOURCE" >&2; exit 1; }
+test -d "$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps" || {
+  echo "ScarletUI crate cache not found in $EASYRPG_EXISTING_PROJECT; set EASYRPG_EXISTING_PROJECT to a project that contains it." >&2
+  exit 1
+}
 cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet
 cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet
 bash port/build-player.sh

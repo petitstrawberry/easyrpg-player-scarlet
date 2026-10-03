@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shell-local setup only. See docs/REPRODUCE.md for the verified environment.
+# Shell-local setup only. See docs/BUILD.md for the verified environment.
 set -euo pipefail
 EASYRPG_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if [[ -f "$EASYRPG_ROOT/env.local.sh" ]]; then source "$EASYRPG_ROOT/env.local.sh"; fi
@@ -9,4 +9,4 @@ export PATH="$SCARLET_RUST_TOOLCHAIN/bin:$PATH"
 export SCARLET_RUST_TOOLCHAIN SCARLET_PROBE_CC
 export CARGO_HOME="$EASYRPG_ROOT/cargo-home"
 export CARGO_TARGET_DIR="$EASYRPG_ROOT/target"
-mkdir -p "$CARGO_HOME" "$CARGO_TARGET_DIR" "$EASYRPG_ROOT/evidence"
+mkdir -p "$CARGO_HOME" "$CARGO_TARGET_DIR" "$EASYRPG_ROOT/build-support"

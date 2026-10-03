@@ -1,0 +1,89 @@
+# Building
+
+## Requirements
+
+The source build targets AArch64 Scarlet and currently uses the existing Apple Silicon Mac
+development environment. Run it from a Scarlet development shell with these tools on `PATH`:
+
+- Python 3.12 or newer, Git and Bash
+- CMake, Ninja, Meson, Make and pkg-config
+- LLVM/Clang and LLD 21.1.8, including `llvm-ar`, `llvm-nm`, `llvm-ranlib` and `llvm-strip`
+- The Scarlet Rust toolchain with the `aarch64-unknown-scarlet` standard library
+
+The current Rust and LLVM revisions are recorded in [sources.lock.json](../sources.lock.json).
+The ScarletUI bridge also requires existing AArch64 crate artifacts from a Scarlet project at:
+
+```text
+<project>/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps
+```
+
+This cache supplies ScarletUI, SGFX, SWS and Scarlet OS crates. The bundled renderer changes
+and SAS adapter are built locally against it. Building that cache and the custom toolchain from
+scratch is outside this repository's current build setup.
+
+## Configure the environment
+
+The Scarlet development shell supplies `SCARLET_RUST_TOOLCHAIN` and `SCARLET_PROBE_CC`.
+The bundle uses the consuming project's ScarletUI cache by default. It searches for the
+pinned LLVM source near that project and its kernel checkout, and downloads the pinned
+revision into the project cache if no matching checkout is found.
+
+To override these defaults, export the relevant paths:
+
+```sh
+export SCARLET_RUST_TOOLCHAIN=/path/to/scarlet-rust-toolchain
+export SCARLET_PROBE_CC=/path/to/llvm-21/bin/clang
+export EASYRPG_LLVM_SOURCE=/path/to/llvm-project
+export EASYRPG_EXISTING_PROJECT=/path/to/scarlet-project
+```
+
+`EASYRPG_LLVM_SOURCE` must contain `libc`, `libcxx` and `runtimes`.
+`EASYRPG_EXISTING_PROJECT` must contain the ScarletUI cache described above; leave it unset
+when the project receiving the bundle already has that cache.
+Alternatively, put these exports in a local shell file and set:
+
+```sh
+export EASYRPG_BUNDLE_ENV=/absolute/path/to/easyrpg-build-env.sh
+```
+
+The bundle reads this file only in its source-build subprocess.
+
+## Build through a bundle
+
+Add this repository's `bundle.toml` to your project as described in the [README](../README.md), then run:
+
+```sh
+cargo scarlet image --project /path/to/scarlet-project --release
+```
+
+The adapter fetches pinned sources and builds the C/C++ runtime, dependencies, ScarletUI/SAS bridge
+and Player in the consuming project's `.scarlet/cache/easyrpg-player/<recipe hash>/` directory.
+It installs the resulting executable at `/bin/easyrpg-player` in the image.
+
+The bundle's checkout is used as source only. Build artifacts and compiler logs remain in the
+consuming project's cache. Removing the project cache removes these generated files.
+
+For an existing Player executable, set `EASYRPG_BUNDLE_BINARY` instead. You can also set
+`EASYRPG_BUNDLE_SHA256` to its expected SHA-256. The adapter checks the hash when provided
+and always requires an AArch64 Scarlet static executable.
+
+## Build from a checkout
+
+For a direct checkout build, export the four build paths above, or put them in the gitignored
+`env.local.sh` in the checkout. The bundle's automatic project detection is not used by this path.
+Then run from the repository root:
+
+```sh
+python3 fetch-sources.py
+bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet'
+bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet'
+bash port/build-player.sh
+```
+
+The executable is written to `dist/easyrpg-player`. Build directories, compiler logs in
+`build-support/`, the sysroot and Cargo caches are excluded from Git.
+
+`fetch-sources.py --verify-only` checks existing sources. For an offline Git mirror,
+use `--local-git-root /path/to/mirrors`; archive downloads must already be cached under `downloads/`.
+An optional `--with-llvm` fetches the pinned LLVM source into `deps/llvm-project`.
+Set `EASYRPG_LLVM_SOURCE` to that path before building.

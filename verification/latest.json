@@ -1,69 +1,62 @@
 {
   "result": "PASS",
-  "Player_sha256": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
-  "ScarletUI_base": "e6e00f11c95de371057899ec05b7a832d04adc7f",
-  "window": {
-    "component": "ScarletUI Window<Spacer>",
-    "content": [
-      640,
-      480
+  "Player_sha256": "b883659d030c10c864a92fa822d8074c41cb070e5d35f5552f8a8add0165dfab",
+  "Player_source_revision": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
+  "audio_probe_sha256": "cad706197b814ffa71137c747f3472347a107224e09efe2f77eae57ae7e218f7",
+  "same_binary_all_modes": true,
+  "runtime_modes": {
+    "EASYRPG_UI": [
+      "scarletui",
+      "sdl2"
     ],
-    "outer": [
-      642,
-      513
+    "EASYRPG_AUDIO": [
+      "sas",
+      "off"
     ],
-    "title": "ゆめにっき - EasyRPG Player",
-    "corner_radius": 10,
-    "transparent_surface": true,
-    "rounded_clip": true,
-    "paint_order": "background, clip, children and game, border overlay, pop clip",
-    "rounded_silhouette_and_continuous_border_verified": true
+    "SCARLET_UI_BACKEND": [
+      "sgfx",
+      "cpu"
+    ]
   },
-  "limits": [
-    "FM MIDI timbre differs from Windows GM sound bank",
-    "OGG/Opus/MOD not enabled",
-    "Physical speakers, real hardware latency, and audio fidelity not measured",
-    "Game rendering remains CPU pixman; SGFX performs scaling/presentation",
-    "OS reboot save persistence and clean-machine native cache reconstruction unverified"
-  ],
-  "corner_regression_before_fix": {
-    "defect": "Opaque game framebuffer erased the bottom rounded border after Window paint_overlay",
-    "old_Player_sha256": "9fe9ceec8d87c9588138e1272cb60ca494d431b29bc571d4d1337377cff230a5",
-    "checks": {
-      "qemu-yume-ui-rounded-final": {
-        "expected_result": "FAIL",
-        "observed_result": "FAIL",
-        "reason": "('bottom_left border overwritten or disconnected', 2, [], 10.317541634481458)",
-        "capture_sha256": "511266a0b5fcd7ab6f28d29ad49ba4dcb85066f4d30742bff82c939449427572"
-      },
-      "qemu-yume-ui-rounded-cpu": {
-        "expected_result": "FAIL",
-        "observed_result": "FAIL",
-        "reason": "('bottom_left border overwritten or disconnected', 1, [], 4.732173123573631)",
-        "capture_sha256": "db3584671d253eb201b63f0ae242589766c5a68062e5e4be68df046c1ab70b9c"
-      }
-    }
-  },
+  "invalid_environment_rejected": true,
   "runs": {
-    "qemu-yume-ui-audio-final": {
-      "report": "evidence/qemu-yume-ui-audio-final/display-result.json",
-      "report_sha256": "b7ba663f9f44e0d69868bdd11b1e0c010db587915d06cb78cb483fda39c4d623",
-      "serial_sha256": "da6f383fb3268b6cb6a33310ab42e6efd5767648cd859c55d22c0dc036340b7a",
+    "sgfx": {
+      "result": "PASS",
+      "UI": "scarletui",
+      "audio_mode": "sas",
+      "report": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/qemu-yume-unified-sgfx/display-result.json",
+      "report_sha256": "360a690997d9078de0c37e7e3a5aaab740cf1bbfd2abe9d68f5503696b1f3f4a",
+      "serial_sha256": "fdc17e53b9662379cbe5667bf3a82787cf33351d5552513e3e6bd541569c1b1f",
       "qemu": {
         "result": "PASS",
         "qemu_exit_code": 0,
-        "elapsed_seconds": 205.172
+        "elapsed_seconds": 209.468
       },
-      "renderer": "ScarletUI SGFX",
+      "save_summaries": [
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        },
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        }
+      ],
       "audio": {
         "result": "PASS",
         "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
         "file": "audio-output-finalized.wav",
-        "sha256": "1e5c2f13de69265fcf3d6ff0d99b7f9859402f435b3b97e5092d8aacb8ee5723",
+        "sha256": "f538ab42e352d923043dbf01a34692aa71cc4962e5136e0b749599bec31ea720",
         "header_finalization": {
           "needed": true,
           "raw_file": "audio-output.wav",
-          "raw_sha256": "797cbb72c083e0b8086a015564a4df14dc6d12e4e6dc7dd46bef7a2233ad3bb1",
+          "raw_sha256": "db530278b32bd8e7563564d14519eae0a65f654f0679ac46a6a2af3719e0cde3",
           "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
           "modified_header_offsets": [
             4,
@@ -75,16 +68,263 @@
             42,
             43
           ],
-          "pcm_unchanged_sha256": "ed772c6be2cc136de75460d1055d3d56cb39983257517cb98b779b9ba2c78716"
+          "pcm_unchanged_sha256": "501c42779ae11790ac2a426c9f32a9202db5a5ce3fce0b6ffdf7ea1cfc9f6f64"
         },
         "sample_rate": 48000,
         "channels": 2,
         "format": "S16LE",
-        "frames": 9029102,
-        "duration_seconds": 188.106,
-        "nonzero_samples": 10229319,
+        "frames": 9301303,
+        "duration_seconds": 193.777,
+        "nonzero_samples": 10443261,
         "peak": 8009,
-        "rms": 349.422,
+        "rms": 345.361,
+        "clipped_samples": 0,
+        "decoders": [
+          {
+            "type": "wav",
+            "frames": "144000",
+            "peak": "26948",
+            "energy": "9713432752125",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV"
+          },
+          {
+            "type": "mp3",
+            "frames": "144000",
+            "peak": "10435",
+            "energy": "1158667725670",
+            "file": "/games/yume/Music/BGM_030.mp3"
+          },
+          {
+            "type": "midi",
+            "frames": "144000",
+            "peak": "9165",
+            "energy": "179485834493",
+            "file": "/games/yume/Music/ゆめにっき.MID"
+          }
+        ],
+        "playback_phases": [
+          {
+            "type": "wav",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV",
+            "nonzero_buffers_added": 262,
+            "device_consumed_frames_added": 189120
+          },
+          {
+            "type": "mp3",
+            "file": "/games/yume/Music/BGM_030.mp3",
+            "nonzero_buffers_added": 166,
+            "device_consumed_frames_added": 144000
+          },
+          {
+            "type": "midi",
+            "file": "/games/yume/Music/ゆめにっき.MID",
+            "nonzero_buffers_added": 164,
+            "device_consumed_frames_added": 144000
+          }
+        ],
+        "closed_streams": [
+          {
+            "written": "671040",
+            "consumed": "671040",
+            "nonzero_buffers": "845",
+            "peak": "32037",
+            "failed": "false"
+          },
+          {
+            "written": "6586560",
+            "consumed": "6586560",
+            "nonzero_buffers": "6695",
+            "peak": "9782",
+            "failed": "false"
+          },
+          {
+            "written": "2035200",
+            "consumed": "2035200",
+            "nonzero_buffers": "4085",
+            "peak": "9782",
+            "failed": "false"
+          }
+        ],
+        "limitations": [
+          "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
+          "Captured virtual device output; physical speaker listening not performed"
+        ]
+      }
+    },
+    "sdl2": {
+      "result": "PASS",
+      "UI": "sdl2",
+      "audio_mode": "sas",
+      "report": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/qemu-yume-unified-sdl2/display-result.json",
+      "report_sha256": "3b077a648635f96aed5aa8e6c1d7ae5a9b8c0c93fe9660e6c011d64e38f5c456",
+      "serial_sha256": "bd7a75457d702dbc152c9db81f1c38dd1cb848a12cf5a7dc22e43309810bdfdd",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 116.341
+      },
+      "save_summaries": [
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        },
+        {
+          "map": 3,
+          "x": 12,
+          "y": 6,
+          "actors": 1,
+          "steps": 4
+        }
+      ],
+      "audio": {
+        "result": "PASS",
+        "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
+        "file": "audio-output-finalized.wav",
+        "sha256": "b08b4ac9c782895fc6f997d905da577266af21592ca8320c6dc4262d37b9ad97",
+        "header_finalization": {
+          "needed": true,
+          "raw_file": "audio-output.wav",
+          "raw_sha256": "e2c1e269efb7d8515463031cf60979bd08e39f19f2fdf4c6c86fad751c9b8e22",
+          "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
+          "modified_header_offsets": [
+            4,
+            5,
+            6,
+            7,
+            40,
+            41,
+            42,
+            43
+          ],
+          "pcm_unchanged_sha256": "1053cb3f21e99ed9d29abeedd771756c6e552fa359f577f78073baaee73fcf29"
+        },
+        "sample_rate": 48000,
+        "channels": 2,
+        "format": "S16LE",
+        "frames": 4863658,
+        "duration_seconds": 101.326,
+        "nonzero_samples": 4913981,
+        "peak": 8009,
+        "rms": 348.559,
+        "clipped_samples": 0,
+        "decoders": [
+          {
+            "type": "wav",
+            "frames": "144000",
+            "peak": "26948",
+            "energy": "9713432752125",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV"
+          },
+          {
+            "type": "mp3",
+            "frames": "144000",
+            "peak": "10435",
+            "energy": "1158667725670",
+            "file": "/games/yume/Music/BGM_030.mp3"
+          },
+          {
+            "type": "midi",
+            "frames": "144000",
+            "peak": "9165",
+            "energy": "179485834493",
+            "file": "/games/yume/Music/ゆめにっき.MID"
+          }
+        ],
+        "playback_phases": [
+          {
+            "type": "wav",
+            "file": "/games/yume/Music/【FC】BGM_006.WAV",
+            "nonzero_buffers_added": 266,
+            "device_consumed_frames_added": 192000
+          },
+          {
+            "type": "mp3",
+            "file": "/games/yume/Music/BGM_030.mp3",
+            "nonzero_buffers_added": 166,
+            "device_consumed_frames_added": 144000
+          },
+          {
+            "type": "midi",
+            "file": "/games/yume/Music/ゆめにっき.MID",
+            "nonzero_buffers_added": 164,
+            "device_consumed_frames_added": 144000
+          }
+        ],
+        "closed_streams": [
+          {
+            "written": "670080",
+            "consumed": "670080",
+            "nonzero_buffers": "841",
+            "peak": "32037",
+            "failed": "false"
+          },
+          {
+            "written": "3053760",
+            "consumed": "3053760",
+            "nonzero_buffers": "2423",
+            "peak": "9782",
+            "failed": "false"
+          },
+          {
+            "written": "1147200",
+            "consumed": "1147200",
+            "nonzero_buffers": "2251",
+            "peak": "10321",
+            "failed": "false"
+          }
+        ],
+        "limitations": [
+          "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
+          "Captured virtual device output; physical speaker listening not performed"
+        ]
+      }
+    },
+    "cpu": {
+      "result": "PASS",
+      "UI": "scarletui",
+      "audio_mode": "sas",
+      "report": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/qemu-yume-unified-cpu/display-result.json",
+      "report_sha256": "690b9dca602f699f5e429213fc97a4474b7fb7aa516a3cf300a577eae1f196e6",
+      "serial_sha256": "e55893052b97571e7c33bc5ce1fae114a3029779509582b9c05310ef40f3a085",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 75.762
+      },
+      "save_summaries": [],
+      "audio": {
+        "result": "PASS",
+        "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
+        "file": "audio-output-finalized.wav",
+        "sha256": "d98b0bb56760894d2e81e4a5c24ab67f1a52743de1cef3e338c9d42f91a7bbda",
+        "header_finalization": {
+          "needed": true,
+          "raw_file": "audio-output.wav",
+          "raw_sha256": "1160e4ddb3b0fa7cb59409cdc2e29c1caeec5fa9b4aed90b9ed2726a708438d6",
+          "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
+          "modified_header_offsets": [
+            4,
+            5,
+            6,
+            7,
+            40,
+            41,
+            42,
+            43
+          ],
+          "pcm_unchanged_sha256": "26813a813faaed69de21a9d2412b45b9cf1bf1607ffd07264991b34b7b96d59a"
+        },
+        "sample_rate": 48000,
+        "channels": 2,
+        "format": "S16LE",
+        "frames": 3012790,
+        "duration_seconds": 62.766,
+        "nonzero_samples": 3017542,
+        "peak": 8009,
+        "rms": 450.734,
         "clipped_samples": 0,
         "decoders": [
           {
@@ -133,158 +373,14 @@
           {
             "written": "670080",
             "consumed": "670080",
-            "nonzero_buffers": "839",
-            "peak": "32037",
-            "failed": "false"
-          },
-          {
-            "written": "6381120",
-            "consumed": "6381120",
-            "nonzero_buffers": "6489",
-            "peak": "9782",
-            "failed": "false"
-          },
-          {
-            "written": "1973760",
-            "consumed": "1973760",
-            "nonzero_buffers": "3955",
-            "peak": "10036",
-            "failed": "false"
-          }
-        ],
-        "limitations": [
-          "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
-          "Captured virtual device output; physical speaker listening not performed"
-        ]
-      },
-      "save_summaries": [
-        {
-          "map": 3,
-          "x": 12,
-          "y": 6,
-          "actors": 1,
-          "steps": 4
-        },
-        {
-          "map": 3,
-          "x": 12,
-          "y": 6,
-          "actors": 1,
-          "steps": 4
-        }
-      ],
-      "guest_inputs_sha256": {
-        "bin/easyrpg-player": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
-        "bin/fixture-tool": "44604ee669adfe0f8954653d6a3e5494bd1c7e73d7d9f95f197b065a95cab7fc",
-        "bin/sas": "aa071435004cad079ca0322dabd72564cd910e0a3387120b310d3ca677d89894",
-        "bin/scarlet-audio-probe": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
-        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
-        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
-        "bin/yume-test-init": "e83ad4c5963ac1eccaf8c92a34be28204ce1034d5d772c62dd5ce2e4dd917a09",
-        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
-        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
-        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
-      },
-      "fullscreen_toggle_verified": true,
-      "titlebar_close_verified": true,
-      "rounded_silhouette_and_continuous_border_verified": true
-    },
-    "qemu-yume-ui-audio-cpu-final": {
-      "report": "evidence/qemu-yume-ui-audio-cpu-final/display-result.json",
-      "report_sha256": "d664f7bdcd7a626e9ce01ba718c9fe0d349485e1a82b822e76f745c5dba6d412",
-      "serial_sha256": "65a3d6519fed304055f8bca3afe5c1dc8d7f3a509302b69fea5ea7d9f6a2761d",
-      "qemu": {
-        "result": "PASS",
-        "qemu_exit_code": 0,
-        "elapsed_seconds": 74.633
-      },
-      "renderer": "ScarletUI CPU",
-      "audio": {
-        "result": "PASS",
-        "output": "Native SAS → /dev/audio0 → virtio-sound → QEMU WAV",
-        "file": "audio-output-finalized.wav",
-        "sha256": "e4a82271bb451eadbea06a0c8ec3c7a383709103f744583f3baa191b1b8af6a6",
-        "header_finalization": {
-          "needed": true,
-          "raw_file": "audio-output.wav",
-          "raw_sha256": "b74e499dced801afaabaf59458215d3cb091d91a8fabc92ee35d38fd37a1931f",
-          "reason": "Observed zero RIFF/data lengths after QEMU exit 0; samples present",
-          "modified_header_offsets": [
-            4,
-            5,
-            6,
-            7,
-            40,
-            41,
-            42,
-            43
-          ],
-          "pcm_unchanged_sha256": "add97d1ea0db2b0bc18ca1bfd2aeff5a06ab6b1ffce738c9e543974c5418fb0b"
-        },
-        "sample_rate": 48000,
-        "channels": 2,
-        "format": "S16LE",
-        "frames": 2991477,
-        "duration_seconds": 62.322,
-        "nonzero_samples": 2979070,
-        "peak": 8009,
-        "rms": 450.129,
-        "clipped_samples": 0,
-        "decoders": [
-          {
-            "type": "wav",
-            "frames": "144000",
-            "peak": "26948",
-            "energy": "9713432752125",
-            "file": "/games/yume/Music/【FC】BGM_006.WAV"
-          },
-          {
-            "type": "mp3",
-            "frames": "144000",
-            "peak": "10435",
-            "energy": "1158667725670",
-            "file": "/games/yume/Music/BGM_030.mp3"
-          },
-          {
-            "type": "midi",
-            "frames": "144000",
-            "peak": "9165",
-            "energy": "179485834493",
-            "file": "/games/yume/Music/ゆめにっき.MID"
-          }
-        ],
-        "playback_phases": [
-          {
-            "type": "wav",
-            "file": "/games/yume/Music/【FC】BGM_006.WAV",
-            "nonzero_buffers_added": 266,
-            "device_consumed_frames_added": 192000
-          },
-          {
-            "type": "mp3",
-            "file": "/games/yume/Music/BGM_030.mp3",
-            "nonzero_buffers_added": 164,
-            "device_consumed_frames_added": 144000
-          },
-          {
-            "type": "midi",
-            "file": "/games/yume/Music/ゆめにっき.MID",
-            "nonzero_buffers_added": 166,
-            "device_consumed_frames_added": 144000
-          }
-        ],
-        "closed_streams": [
-          {
-            "written": "670080",
-            "consumed": "670080",
             "nonzero_buffers": "837",
             "peak": "32037",
             "failed": "false"
           },
           {
-            "written": "2323200",
-            "consumed": "2323200",
-            "nonzero_buffers": "2313",
+            "written": "2347200",
+            "consumed": "2347200",
+            "nonzero_buffers": "2353",
             "peak": "9782",
             "failed": "false"
           }
@@ -293,40 +389,32 @@
           "MIDI uses built-in FM synthesis, not the Windows GM sound bank",
           "Captured virtual device output; physical speaker listening not performed"
         ]
+      }
+    },
+    "sdl2-off": {
+      "result": "PASS",
+      "UI": "sdl2",
+      "audio_mode": "off",
+      "report": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/qemu-yume-unified-sdl2-off/display-result.json",
+      "report_sha256": "6390cfdc9baf3d925d3898b75e0b61d768a60eb62fb103e0a911e4d67bc902b1",
+      "serial_sha256": "b2aa8dc01fce57e486fae08324ab1a518d03630630ce851a22720d8c4b789230",
+      "qemu": {
+        "result": "PASS",
+        "qemu_exit_code": 0,
+        "elapsed_seconds": 59.178
       },
       "save_summaries": [],
-      "guest_inputs_sha256": {
-        "bin/easyrpg-player": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
-        "bin/fixture-tool": "44604ee669adfe0f8954653d6a3e5494bd1c7e73d7d9f95f197b065a95cab7fc",
-        "bin/sas": "aa071435004cad079ca0322dabd72564cd910e0a3387120b310d3ca677d89894",
-        "bin/scarlet-audio-probe": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
-        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
-        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
-        "bin/yume-test-init": "e83ad4c5963ac1eccaf8c92a34be28204ce1034d5d772c62dd5ce2e4dd917a09",
-        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
-        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
-        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
-      },
-      "fullscreen_toggle_verified": true,
-      "titlebar_close_verified": false,
-      "rounded_silhouette_and_continuous_border_verified": true
+      "audio": null
     }
   },
-  "source_acquisition": "Pinned git revisions verified; new archive checksums and extraction verified; fresh Scarlet/Player forward and reverse patch checks pass.",
-  "screenshot_storage": "Local and Library only; excluded from this repository",
-  "Library_window_screenshot": "libfile_0dc6d7831b84819188a9ddee9064b3cc",
-  "Library_window_screenshot_version": 1,
-  "full_clean_machine_build": "unverified; requires existing native toolchain and Scarlet project cache",
-  "pre_audio_Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
-  "audio_probe_sha256": "9e744ea1b56b41859fa611a6d9ea17896a9136aa5dec677e135b08cd89ab630c",
   "native_elf": {
-    "path": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/native-player-ui/easyrpg-player",
-    "sha256": "db5fca9606f885c593870e10acf45dec552645863f60469fac01cd79ca13b6eb",
-    "bytes": 20359280,
+    "path": "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/evidence/native-player-unified/easyrpg-player",
+    "sha256": "b883659d030c10c864a92fa822d8074c41cb070e5d35f5552f8a8add0165dfab",
+    "bytes": 21496288,
     "elf_type": "EXEC",
     "machine": "aarch64",
     "osabi": 83,
-    "entry": 15387056,
+    "entry": 16286808,
     "interpreter": null,
     "needed": [],
     "rpath": null,
@@ -341,83 +429,104 @@
     "symbol_versioning": false,
     "init_fini": []
   },
-  "audio_formats": [
-    "WAV/dr_wav",
-    "MP3/mpg123 generic",
-    "MIDI/FM synthesis",
-    "WAV SE"
+  "native_inputs_sha256": {
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/build-player-ui-bridge/libeasyrpg_scarlet_ui.a": "aa776a67456847ed7f09d253462c31fd87793d03995c4a9e76f9b4baa2fb1b53",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libSDL2.a": "1677da5a6895b39e16cef10bf935f252879aad8dc174c6eef09c339632d1d839",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libsws_client_c.a": "a5ba5258aa036094829a7fd73855b5f56354cf40e2dac6b8013ff761275b381a",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/liblcf.a": "705b6973318730d53c23842152680bed29cc404ba08e2535537f6254870f87a1",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libiconv.a": "a8a85e6da2e78dd30bcaad7fbd1770e343d6cbe12fb5034f3f0109bb13112425",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libfmt.a": "bdf5b6b807175c2182009eea977d27b3a3e137b62632301b516fd49fef3b40d6",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libc++.a": "5c4f4bd99db905a67f8c95a2ef1f62b7e5b06eb3910bf4e9353102eb88af3dfd",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libscarlet_compat.a": "97159dabc66eab384e37af449c7694788234f117b0db6e068d1a31282b32036d",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libscarlet_float.a": "07f85951cb51e214512cbd6360edc5ac0ee27841f18bdeec1ba0700b80e55eee",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libmpg123.a": "a20098cf50933df91eeebb8396b2630e232637c762da59a148c111a71c05de5b",
+    "/Users/petitstrawberry/Documents/Codex/2026-10-01/task/sysroot/lib/libspeexdsp.a": "807e68b90a40adfc75d50aa8e2ad8ef8c71d488a7991f8775ae1913fecaba2a4"
+  },
+  "limits": [
+    "Physical audio fidelity/latency and real GPU performance unverified",
+    "MIDI uses FM synthesis; OGG/Opus/MOD disabled",
+    "OS reboot save persistence and clean native toolchain/cache reconstruction unverified"
   ],
-  "audio_output": "Existing native SAS → /dev/audio0 → virtio-sound; 48 kHz S16LE stereo",
-  "pre_audio_runs": {
-    "qemu-yume-ui-corner-order": {
-      "report": "evidence/qemu-yume-ui-corner-order/display-result.json",
-      "report_sha256": "8aa7d2b2a35e1ff5444038acbe697f8506a09007c873ddd056d60da8805291ff",
-      "serial_sha256": "32912ac1c850b3b957e02923a04abba285da6dac8c1ff00c4e9b393e4483030f",
-      "qemu": {
-        "result": "PASS",
-        "qemu_exit_code": 0,
-        "elapsed_seconds": 191.781
-      },
-      "renderer": "ScarletUI SGFX",
-      "save_summaries": [
-        {
-          "map": 3,
-          "x": 12,
-          "y": 6,
-          "actors": 1,
-          "steps": 4
-        },
-        {
-          "map": 3,
-          "x": 12,
-          "y": 6,
-          "actors": 1,
-          "steps": 4
-        }
+  "component_forks": {
+    "SDL": {
+      "repository": "petitstrawberry/SDL",
+      "branch": "scarlet-native",
+      "commit": "b6d2226da883f565c251f66838336d4d0bf66d1d",
+      "upstream": "https://github.com/libsdl-org/SDL.git",
+      "upstream_commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
+      "tree": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
+      "changed_files": [
+        "CMakeLists.txt",
+        "include/SDL_config.h.cmake",
+        "include/SDL_scarlet.h",
+        "src/dynapi/SDL_dynapi.h",
+        "src/stdlib/SDL_stdlib.c",
+        "src/thread/scarlet/SDL_systhread.c",
+        "src/timer/scarlet/SDL_systimer.c",
+        "src/video/SDL_sysvideo.h",
+        "src/video/SDL_video.c",
+        "src/video/scarlet/SDL_scarletvideo.c"
       ],
-      "guest_inputs_sha256": {
-        "bin/easyrpg-player": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
-        "bin/fixture-tool": "2322e537ff0ca37cd687a8693201eba5dd6dfab15f15db480916d8f39caf1ef2",
-        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
-        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
-        "bin/yume-test-init": "6bc694843bd87787662946fd2a59497ae5a6eedec5ad7a0cb8de5ce8f72196b6",
-        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
-        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
-        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
-      },
-      "fullscreen_toggle_verified": true,
-      "titlebar_close_verified": true
+      "published": false,
+      "fresh_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad"
     },
-    "qemu-yume-ui-corner-order-cpu": {
-      "report": "evidence/qemu-yume-ui-corner-order-cpu/display-result.json",
-      "report_sha256": "9df40855f6d6b867f7d0cbd6d3d58f5043af885524747ae6d360acb4e2512e53",
-      "serial_sha256": "ce305d4fcfaad89cfd60df61539b315b43e021c9f6d03877baf63e51a2a597dc",
-      "qemu": {
-        "result": "PASS",
-        "qemu_exit_code": 0,
-        "elapsed_seconds": 60.81
-      },
-      "renderer": "ScarletUI CPU",
-      "save_summaries": [],
-      "guest_inputs_sha256": {
-        "bin/easyrpg-player": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
-        "bin/fixture-tool": "2322e537ff0ca37cd687a8693201eba5dd6dfab15f15db480916d8f39caf1ef2",
-        "bin/scarlet-ld": "d210384ddaa4f0f9ebbd61f3a7d6230d2606515b0d31003d0266588ec8483d75",
-        "bin/sws": "3b64042254cf50fd272f97a3d353633438499dbc19d77df1e9244f9c755942c4",
-        "bin/yume-test-init": "6bc694843bd87787662946fd2a59497ae5a6eedec5ad7a0cb8de5ce8f72196b6",
-        "init": "ec8e08fbad79ad64855e21285a2194841db1283b2469d64fd9af3b6c08417348",
-        "share/fonts/MPLUS_FONTS_OFL.txt": "04971e3fcee60b247395150d93b3616f6a0b092572332c96187b472976553abc",
-        "share/fonts/Mplus1-Regular.ttf": "81c723a512cc8497e1941312b8057f6a3419a434d13f3bde637f5e88a6843214"
-      },
-      "fullscreen_toggle_verified": true,
-      "titlebar_close_verified": false
+    "Player": {
+      "repository": "petitstrawberry/Player",
+      "branch": "scarlet-native",
+      "commit": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
+      "upstream": "https://github.com/EasyRPG/Player.git",
+      "upstream_commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
+      "tree": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
+      "changed_files": [
+        "CMakeLists.txt",
+        "src/baseui.cpp",
+        "src/game_strings.cpp",
+        "src/input_buttons_desktop.cpp",
+        "src/platform.cpp",
+        "src/platform/scarlet_ui/main.cpp",
+        "src/platform/scarlet_ui/scarlet_audio.cpp",
+        "src/platform/scarlet_ui/scarlet_audio.h",
+        "src/platform/scarlet_ui/ui.cpp",
+        "src/platform/scarlet_ui/ui.h",
+        "src/platform/sdl/main.cpp",
+        "src/platform/sdl/sdl2_ui.cpp",
+        "src/system.h",
+        "src/utils.cpp",
+        "src/utils.h"
+      ],
+      "published": false,
+      "fresh_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e"
+    },
+    "liblcf": {
+      "repository": "petitstrawberry/liblcf",
+      "branch": "scarlet-native",
+      "commit": "61a95e445b55942f65539a59f5e5fda27754f5bc",
+      "upstream": "https://github.com/EasyRPG/liblcf.git",
+      "upstream_commit": "6854310c3432e553fd4ae672ce861899c80c3bd0",
+      "tree": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
+      "changed_files": [
+        "CMakeLists.txt",
+        "src/encoder.cpp"
+      ],
+      "published": false,
+      "fresh_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b"
+    },
+    "fmt": {
+      "repository": "petitstrawberry/fmt",
+      "branch": "scarlet-native",
+      "commit": "c679826fd6ee70da89fe6910f4c11f033b978c41",
+      "upstream": "https://github.com/fmtlib/fmt.git",
+      "upstream_commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21",
+      "tree": "75a9419b36909eaa278544c37ab1a7205782394f",
+      "changed_files": [
+        "include/fmt/format.h",
+        "src/format.cc"
+      ],
+      "published": false,
+      "fresh_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f"
     }
   },
-  "audio_capture_notes": "Raw QEMU WAV preserved. Only RIFF/data sizes corrected in a derivative; identical PCM hashes verified.",
-  "failed_capture_analysis": [
-    "qemu-yume-ui-audio-1",
-    "qemu-yume-ui-audio-cpu-1"
-  ],
-  "Library_window_screenshot_Player_sha256": "1bca262b30670f3b52bb42c99a58f0fdf3e48e3169ffdb57843d6f5f9caa1403",
-  "Library_window_screenshot_note": "Historical pre-audio standard-window screenshot; current audio evidence remains local."
+  "source_acquisition": "Fresh local-mirror fetch verified eight Git pins and five archive checksums; published fork access pending.",
+  "publication_status": "LOCAL_READY; public forks not created; no PR",
+  "historical_audio_verification_commit": "30d46492465aef298934a2f3230c0a3fa15bc834"
 }

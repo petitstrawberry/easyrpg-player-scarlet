@@ -22,15 +22,23 @@ cp Scarlet/bundles/desktop/fs/share/fonts/Mplus1-Regular.ttf \
 cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/initramfs/init" "$EASYRPG_YUME_GUEST/init"
 cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/initramfs/bin/scarlet-ld" "$EASYRPG_YUME_GUEST/bin/"
 cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/rootfs/bin/sws" "$EASYRPG_YUME_GUEST/bin/"
-cp evidence/native-player-ui/easyrpg-player evidence/native-fixture/fixture-tool "$EASYRPG_YUME_GUEST/bin/"
+cp "${EASYRPG_PLAYER_BINARY:-evidence/native-player-unified/easyrpg-player}" "$EASYRPG_YUME_GUEST/bin/easyrpg-player"
+cp evidence/native-fixture/fixture-tool "$EASYRPG_YUME_GUEST/bin/"
 # Keep game data local; never publish the game or the resulting initramfs.
 cp -a "$EASYRPG_YUME_SOURCE" "$EASYRPG_YUME_GUEST/games/yume"
 printf '[output]\nscale = 1.0\n' > "$EASYRPG_YUME_GUEST/etc/sws/config.toml"
 EASYRPG_YUME_CHECK_ARGS=()
+EASYRPG_TEST_UI="${EASYRPG_TEST_UI:-scarletui}"
+if [[ "$EASYRPG_TEST_UI" != scarletui && "$EASYRPG_TEST_UI" != sdl2 ]]; then
+  echo "EASYRPG_TEST_UI must be scarletui or sdl2" >&2; exit 1
+fi
+printf '%s' "$EASYRPG_TEST_UI" > "$EASYRPG_YUME_GUEST/etc/yume-ui-mode"
+if [[ "$EASYRPG_TEST_UI" == sdl2 ]]; then EASYRPG_UI_BACKEND=cpu; fi
+if [[ "${EASYRPG_YUME_MODE_TEST:-0}" == 1 ]]; then touch "$EASYRPG_YUME_GUEST/etc/yume-mode-test"; fi
 if [[ "${EASYRPG_YUME_AUDIO_TEST:-0}" == 1 ]]; then
   EASYRPG_SAS_BINARY="${EASYRPG_SAS_BINARY:-$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/319e2609f5c16fad/aarch64-unknown-scarlet/release/sas}"
   cp "$EASYRPG_SAS_BINARY" "$EASYRPG_YUME_GUEST/bin/sas"
-  cp evidence/native-audio/scarlet-audio-probe "$EASYRPG_YUME_GUEST/bin/"
+  cp "${EASYRPG_AUDIO_PROBE_BINARY:-evidence/native-player-unified/scarlet-audio-probe}" "$EASYRPG_YUME_GUEST/bin/scarlet-audio-probe"
   touch "$EASYRPG_YUME_GUEST/etc/yume-audio-test"
   EASYRPG_YUME_CHECK_ARGS+=(--audio)
   EASYRPG_AUDIO_OUTPUT="${EASYRPG_YUME_OUTPUT:-$PWD/evidence/qemu-yume-ui}"
@@ -48,6 +56,13 @@ fi
 rustc port/guest-yume-ui-init.rs --target aarch64-unknown-scarlet \
   -C target-feature=+crt-static -C link-arg=--no-dynamic-linker \
   -C opt-level=2 -C panic=abort -o "$EASYRPG_YUME_GUEST/bin/yume-test-init"
-python3 port/check-yume-ui-qemu.py --staging "$EASYRPG_YUME_GUEST" \
+EASYRPG_GAME_CHECK=port/check-yume-ui-qemu.py
+if [[ "$EASYRPG_TEST_UI" == sdl2 ]]; then
+  EASYRPG_GAME_CHECK=port/check-yume-qemu.py
+  EASYRPG_YUME_CHECK_ARGS=()
+  if [[ "${EASYRPG_YUME_SAVE_TEST:-0}" == 1 ]]; then EASYRPG_YUME_CHECK_ARGS+=(--save-restart); fi
+  if [[ "${EASYRPG_YUME_AUDIO_TEST:-0}" == 1 ]]; then EASYRPG_YUME_CHECK_ARGS+=(--audio); fi
+fi
+python3 "$EASYRPG_GAME_CHECK" --staging "$EASYRPG_YUME_GUEST" \
   --limine-cache "$EASYRPG_EXISTING_PROJECT/.scarlet/images/.cache" \
   --output "${EASYRPG_YUME_OUTPUT:-$PWD/evidence/qemu-yume-ui}" "${EASYRPG_YUME_CHECK_ARGS[@]}"

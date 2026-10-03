@@ -1,32 +1,6 @@
 #!/bin/bash
+# Compatibility entrypoint for the SDL2 mode of the unified native Player.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
-source env.sh
-EASYRPG_YUME_SOURCE="${EASYRPG_YUME_SOURCE:-$PWD/games/yumenikki-source/extracted/ゆめにっき/ゆめにっき0.10}"
-test -f "$EASYRPG_YUME_SOURCE/RPG_RT.ldb"
-cmake -S port/fixture -B build-fixture -G Ninja -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_TOOLCHAIN_FILE="$PWD/port/scarlet-aarch64.cmake" -DSCARLET_USE_LIBCXX=ON
-cmake --build build-fixture --parallel 2
-python3 port/mark-fixture.py
-EASYRPG_EXISTING_PROJECT="${EASYRPG_EXISTING_PROJECT:-/Users/petitstrawberry/Development/Rust/Scarlet/projects/aarch64-limine-full}"
-EASYRPG_YUME_GUEST="$(mktemp -d "$PWD/evidence/guest-yume.XXXXXX")"
-cp -a Scarlet/bundles/base/fs/. "$EASYRPG_YUME_GUEST/"
-mkdir -p "$EASYRPG_YUME_GUEST/bin" "$EASYRPG_YUME_GUEST/etc/sws" "$EASYRPG_YUME_GUEST/games"
-cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/initramfs/init" "$EASYRPG_YUME_GUEST/init"
-cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/initramfs/bin/scarlet-ld" "$EASYRPG_YUME_GUEST/bin/"
-cp "$EASYRPG_EXISTING_PROJECT/.scarlet/staging/rootfs/bin/sws" "$EASYRPG_YUME_GUEST/bin/"
-cp evidence/native-player/easyrpg-player evidence/native-fixture/fixture-tool "$EASYRPG_YUME_GUEST/bin/"
-# Keep game data local; never publish the game or the resulting initramfs.
-cp -a "$EASYRPG_YUME_SOURCE" "$EASYRPG_YUME_GUEST/games/yume"
-printf '[output]\nscale = 1.0\n' > "$EASYRPG_YUME_GUEST/etc/sws/config.toml"
-EASYRPG_YUME_CHECK_ARGS=()
-if [[ "${EASYRPG_YUME_SAVE_TEST:-0}" == 1 ]]; then
-  touch "$EASYRPG_YUME_GUEST/etc/yume-save-test"
-  EASYRPG_YUME_CHECK_ARGS+=(--save-restart)
-fi
-rustc port/guest-yume-init.rs --target aarch64-unknown-scarlet \
-  -C target-feature=+crt-static -C link-arg=--no-dynamic-linker \
-  -C opt-level=2 -C panic=abort -o "$EASYRPG_YUME_GUEST/bin/yume-test-init"
-python3 port/check-yume-qemu.py --staging "$EASYRPG_YUME_GUEST" \
-  --limine-cache "$EASYRPG_EXISTING_PROJECT/.scarlet/images/.cache" \
-  --output "${EASYRPG_YUME_OUTPUT:-$PWD/evidence/qemu-yume}" "${EASYRPG_YUME_CHECK_ARGS[@]}"
+export EASYRPG_TEST_UI="${EASYRPG_TEST_UI:-sdl2}"
+bash port/reproduce-yume-ui.sh "$@"

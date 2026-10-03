@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Exercise official Yume Nikki 0.10 through native Scarlet Player."""
-import argparse,datetime,hashlib,json,os,pathlib,re,signal,socket,subprocess,tempfile,time
+import argparse,datetime,hashlib,importlib.util,json,os,pathlib,re,signal,socket,subprocess,tempfile,time
 root=pathlib.Path(__file__).resolve().parent.parent
-p=argparse.ArgumentParser();p.add_argument('--staging',required=True);p.add_argument('--output',required=True);p.add_argument('--limine-cache',required=True);p.add_argument('--save-restart',action='store_true');a=p.parse_args()
+p=argparse.ArgumentParser();p.add_argument('--staging',required=True);p.add_argument('--output',required=True);p.add_argument('--limine-cache',required=True);p.add_argument('--save-restart',action='store_true');p.add_argument('--audio',action='store_true');a=p.parse_args()
 out=pathlib.Path(a.output).resolve();out.mkdir(parents=True,exist_ok=True)
 if (out/'display-result.json').exists():raise SystemExit('Use a fresh evidence output directory; preserve earlier outcomes')
 (out/'display-result.json').write_text('{"result":"PENDING"}\n')
@@ -11,7 +11,7 @@ with tempfile.TemporaryDirectory(prefix='native-game-',dir='/tmp') as temporary:
     qmp_path=pathlib.Path(temporary)/'qmp.sock'
     command=['python3',str(root/'port/run-qemu-nfc.py'),'--arch','aarch64','--accel','hvf',
       '--kernel',str(root/'evidence/guest-sws-kernel'),'--staging',a.staging,'--output',str(out),
-      '--limine-cache',a.limine_cache,'--timeout','190','--input-devices','--qmp',str(qmp_path),
+      '--limine-cache',a.limine_cache,'--timeout','240'if a.audio else'190','--input-devices','--qmp',str(qmp_path),
       '--cmdline','console=ttyS0 init=/init init.console=/dev/tty0 init.exec=/bin/yume-test-init']
     log=(out/'harness.log').open('wb');child=subprocess.Popen(command,cwd=root,stdout=log,stderr=subprocess.STDOUT,start_new_session=True)
     connection=None;checks=[];captures=[]
@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='native-game-',dir='/tmp') as temporary:
                 raise RuntimeError(f'Missing {marker}; inspect serial.log')
             time.sleep(.1)
     try:
-        wait_marker('YUME_PLAYER_LAUNCHED')
+        wait_marker('YUME_PLAYER_LAUNCHED',70 if a.audio else 35)
         connection=socket.socket(socket.AF_UNIX);connection.settimeout(5);connection.connect(str(qmp_path));stream=connection.makefile('rwb',buffering=0)
         assert 'QMP'in json.loads(stream.readline())
         def execute(name,arguments=None):
@@ -101,11 +101,16 @@ with tempfile.TemporaryDirectory(prefix='native-game-',dir='/tmp') as temporary:
         save_summaries=[dict(zip(['map','x','y','actors','steps'],map(int,m))) for m in re.findall(r'YUME_SAVE_SUMMARY map=(\d+) x=(\d+) y=(\d+) actors=(\d+) steps=(\d+)',text)]
         if a.save_restart:
             assert len(save_summaries)==2 and all([v['map'],v['x'],v['y'],v['actors']]==[3,12,6,1] for v in save_summaries)
+        audio_result=None
+        if a.audio:
+            spec=importlib.util.spec_from_file_location('audio_evidence',root/'port/audio-evidence.py')
+            audio_check=importlib.util.module_from_spec(spec);spec.loader.exec_module(audio_check)
+            audio_result=audio_check.check_audio(out)
         report={'save_summaries':save_summaries,'result':'PASS','game':'Yume Nikki official freeware 0.10','Player_version':'0.8.1',
           'Player_sha256':hashlib.sha256((pathlib.Path(a.staging)/'bin/easyrpg-player').read_bytes()).hexdigest(),
           'sequence':['title','New game','room movement','menu open/close']+(['desk Save01','Player exit 0','Player process restart','Continue','load Save01','loaded room','Player exit 0'] if a.save_restart else ['Player exit 0']),
           'captures':captures,'qemu':result,'renderer':'software','SWS_BACKEND':'cpu',
-          'save_restart_test':a.save_restart,'limitations':['audio disabled','no GPU performance claim','Player process restart only; OS persistence not exercised']}
+          'audio':audio_result,'save_restart_test':a.save_restart,'limitations':([]if a.audio else['audio disabled'])+['no GPU performance claim','Player process restart only; OS persistence not exercised']}
         (out/'display-result.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps(report,indent=2))
     except Exception as error:
         (out/'display-result.json').write_text(json.dumps({'result':'FAIL','error':str(error),'captures':captures},indent=2)+'\n');raise

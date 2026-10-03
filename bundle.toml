@@ -1,0 +1,7 @@
+# AArch64 Scarlet application. The owning project supplies SWS/SGFX and SAS.
+[[layers]]
+kind = "script"
+source = "bundle/build-{arch}.sh"
+to = "/bin/easyrpg-player"
+# Deliberately omit output: cargo-scarlet must invoke the adapter rather than
+# reuse a script output whose external build inputs are not tracked by the SDK.

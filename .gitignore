@@ -23,6 +23,8 @@
 /evidence/*
 !/evidence/patches/
 /env.local.sh
+/.scarlet/
+/scarlet.local.toml
 __pycache__/
 *.pyc
 .DS_Store

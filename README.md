@@ -25,6 +25,7 @@ SDL2は既存native SWS software backendを使う。音声はどちらも同じG
 オフライン検証では`fetch-sources.py --local-git-root /local/forks`も利用できる。
 
 - [依存取得・再実行と環境変数](docs/REPRODUCE.md)
+- [cargo-scarlet bundleへの組込](docs/BUNDLE.md)
 - [forkへの移行と各commit](docs/COMPONENT-FORKS.md)
 - [既存ScarletUI接続](port/SCARLETUI-NATIVE.md)
 - [native音声](port/AUDIO-NATIVE.md)

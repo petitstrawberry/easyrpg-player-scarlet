@@ -450,7 +450,7 @@
   "component_forks": {
     "SDL": {
       "repository": "petitstrawberry/SDL",
-      "branch": "scarlet-native",
+      "branch": "scarlet",
       "commit": "b6d2226da883f565c251f66838336d4d0bf66d1d",
       "upstream": "https://github.com/libsdl-org/SDL.git",
       "upstream_commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
@@ -470,11 +470,12 @@
       "published": true,
       "fresh_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
       "remote_commit_verified": "b6d2226da883f565c251f66838336d4d0bf66d1d",
-      "public_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad"
+      "public_fetch_tree_verified": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
+      "old_branch_removed": true
     },
     "Player": {
       "repository": "petitstrawberry/Player",
-      "branch": "scarlet-native",
+      "branch": "scarlet",
       "commit": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
       "upstream": "https://github.com/EasyRPG/Player.git",
       "upstream_commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
@@ -499,11 +500,12 @@
       "published": true,
       "fresh_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
       "remote_commit_verified": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
-      "public_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e"
+      "public_fetch_tree_verified": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
+      "old_branch_removed": true
     },
     "liblcf": {
       "repository": "petitstrawberry/liblcf",
-      "branch": "scarlet-native",
+      "branch": "scarlet",
       "commit": "61a95e445b55942f65539a59f5e5fda27754f5bc",
       "upstream": "https://github.com/EasyRPG/liblcf.git",
       "upstream_commit": "6854310c3432e553fd4ae672ce861899c80c3bd0",
@@ -515,11 +517,12 @@
       "published": true,
       "fresh_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
       "remote_commit_verified": "61a95e445b55942f65539a59f5e5fda27754f5bc",
-      "public_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b"
+      "public_fetch_tree_verified": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
+      "old_branch_removed": true
     },
     "fmt": {
       "repository": "petitstrawberry/fmt",
-      "branch": "scarlet-native",
+      "branch": "scarlet",
       "commit": "c679826fd6ee70da89fe6910f4c11f033b978c41",
       "upstream": "https://github.com/fmtlib/fmt.git",
       "upstream_commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21",
@@ -531,11 +534,12 @@
       "published": true,
       "fresh_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f",
       "remote_commit_verified": "c679826fd6ee70da89fe6910f4c11f033b978c41",
-      "public_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f"
+      "public_fetch_tree_verified": "75a9419b36909eaa278544c37ab1a7205782394f",
+      "old_branch_removed": true
     }
   },
   "source_acquisition": "PASS: fresh fetch from published GitHub URLs verified eight Git pins, four fork trees and five archive checksums; no local Git mirrors. Native toolchain/cache reconstruction remains unverified.",
-  "publication_status": "PUBLISHED: four public forks with scarlet-native branches; integration repository remains private; no PR",
+  "publication_status": "PUBLISHED: four public forks with scarlet branches; integration repository remains private; no PR",
   "historical_audio_verification_commit": "30d46492465aef298934a2f3230c0a3fa15bc834",
   "fork_publication": {
     "result": "PASS",
@@ -548,7 +552,9 @@
         "private": false,
         "commit": "b6d2226da883f565c251f66838336d4d0bf66d1d",
         "tree": "0f9b01e377cc0c94bced89c2a86b7b73b1434bad",
-        "public_fetch_clean": true
+        "public_fetch_clean": true,
+        "branch": "scarlet",
+        "old_branch_removed": true
       },
       "Player": {
         "repository": "petitstrawberry/Player",
@@ -556,7 +562,9 @@
         "private": false,
         "commit": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
         "tree": "8992aa62c1146a05989351eaddd70d9d82c2ee6e",
-        "public_fetch_clean": true
+        "public_fetch_clean": true,
+        "branch": "scarlet",
+        "old_branch_removed": true
       },
       "liblcf": {
         "repository": "petitstrawberry/liblcf",
@@ -564,7 +572,9 @@
         "private": false,
         "commit": "61a95e445b55942f65539a59f5e5fda27754f5bc",
         "tree": "c5e436c82c6275ff3c1ec87ba310e616485ea44b",
-        "public_fetch_clean": true
+        "public_fetch_clean": true,
+        "branch": "scarlet",
+        "old_branch_removed": true
       },
       "fmt": {
         "repository": "petitstrawberry/fmt",
@@ -572,7 +582,9 @@
         "private": false,
         "commit": "c679826fd6ee70da89fe6910f4c11f033b978c41",
         "tree": "75a9419b36909eaa278544c37ab1a7205782394f",
-        "public_fetch_clean": true
+        "public_fetch_clean": true,
+        "branch": "scarlet",
+        "old_branch_removed": true
       }
     },
     "source_fetch": {

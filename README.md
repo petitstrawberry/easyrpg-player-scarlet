@@ -1,7 +1,7 @@
 # EasyRPG Player / Scarlet native
 
 EasyRPG Player 0.8.1のAArch64 Scarlet native ABI向け試作。
-Playerは1本の`scarlet-native`ブランチへ統合し、同じ実行ファイルでUIと音声を選ぶ。
+Playerは1本の`scarlet`ブランチへ統合し、同じ実行ファイルでUIと音声を選ぶ。
 
 ```sh
 EASYRPG_UI=scarletui SCARLET_UI_BACKEND=sgfx EASYRPG_AUDIO=sas easyrpg-player --project-path /games/yume
@@ -16,11 +16,11 @@ SDL2は既存native SWS software backendを使う。音声はどちらも同じG
 ゲーム描画は320×240のCPU pixman。WAV・MP3・FM MIDIとWAV効果音を扱う。
 
 このrepoはbuild/reproduceの入口。SDL2・Player・liblcf・fmtの変更は各forkの
-`scarlet-native`ブランチで管理し、`sources.lock.json`でcommitを固定する。
+`scarlet`ブランチで管理し、`sources.lock.json`でcommitを固定する。
 それらの差分パッチはbuild時に重ねない。ScarletとScarletUIは既存の所有repoを参照し、
 未反映の最小補完とrenderer sourceをこの試作に保持する。
 
-4つのforkの`scarlet-native`ブランチはGitHubへ公開済み。
+4つのforkの`scarlet`ブランチはGitHubへ公開済み。
 通常の`fetch-sources.py`で固定commitを取得する。
 オフライン検証では`fetch-sources.py --local-git-root /local/forks`も利用できる。
 

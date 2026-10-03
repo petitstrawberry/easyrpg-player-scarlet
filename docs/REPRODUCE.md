@@ -3,8 +3,8 @@
 既存Apple Silicon MacのScarlet toolchain／Nix shellを使う。システム設定は変更しない。
 clang/LLD 21.1.8、native Rust `a5a166ab0ba10eaad36eb90d1e4af26eadfdec0c`、
 Scarlet QEMU 11.1.0、Python 3.12以上（検証時3.13.13）、CMake/Ninja/Mesonを必要とする。
-正確なPATHは`env.verified-mac.sh`、元のnative crate cacheとprojectの説明は
-`../port/SCARLETUI-NATIVE.md`を参照する。
+host toolsのPATHは既存のScarlet開発shellを利用する。元のnative crate cacheとprojectの説明は
+[ScarletUI接続の手順](../port/SCARLETUI-NATIVE.md)を参照する。
 
 `env.local.sh`には既存toolchainとprojectの場所を指定する（gitignore、認証情報は書かない）。
 

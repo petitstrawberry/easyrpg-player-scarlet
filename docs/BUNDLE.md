@@ -19,7 +19,7 @@ Gitから利用する場合はbundle定義もcommitで固定する。private rep
 ```toml
 [[images.rootfs.layers]]
 kind = "bundle"
-source = { git = "https://github.com/petitstrawberry/easyrpg-player-scarlet.git", rev = "<bundle対応commitの40桁SHA>" }
+source = { git = "https://github.com/petitstrawberry/easyrpg-player-scarlet.git", rev = "6a1fd39485ccf25762adfffe296cde98ad5d11bd" }
 ```
 
 通常はscript layerが固定forkと依存を取得し、既存の`port/build-player.sh`でビルドする。
@@ -40,7 +40,9 @@ cargo scarlet image --project /path/to/project --release
 ```
 
 現試作は既存ScarletUI/SGFX native crate cache `774b428ec77818cc`を読み取り利用する。
-そのtoolchainとcacheのclean machine再構築は未対応。bundle形式への対応でこの前提は解消しない。
+この前提で、新しいprojectのcache内でlibc++・SDL2・liblcf・音声依存とPlayerを
+ソースからビルドし、imageへ組み込むところまで確認済み。
+toolchainとScarletUI crate cacheのclean machine再構築は未検証。
 
 ビルド済みPlayerを組み込む場合:
 
@@ -60,3 +62,6 @@ SDKはlayerをstageして出力hashを計算してから、image生成を再利�
 
 実行時は従来どおり`EASYRPG_UI=scarletui|sdl2`、`SCARLET_UI_BACKEND=sgfx|cpu`、
 `EASYRPG_AUDIO=sas|off`で選ぶ。音声を使う場合はproject側のSASを起動しておく。
+
+[bundle検証記録](../verification/bundle.json)にlocal/Git取得、imageの内容とhash、
+ソースビルドおよび生成物のguest起動結果を残す。

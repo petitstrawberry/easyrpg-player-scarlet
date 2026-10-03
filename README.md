@@ -24,6 +24,10 @@ SDL2は既存native SWS software backendを使う。音声はどちらも同じG
 通常の`fetch-sources.py`で固定commitを取得する。
 オフライン検証では`fetch-sources.py --local-git-root /local/forks`も利用できる。
 
+`cargo-scarlet`のprojectから、repo直下の`bundle.toml`をbundle layerとして利用できる。
+AArch64 Playerを利用側projectのcacheでビルドして`/bin/easyrpg-player`へ組み込む。
+ビルド済みPlayerの指定も可能。[組込手順](docs/BUNDLE.md)を参照する。
+
 - [依存取得・再実行と環境変数](docs/REPRODUCE.md)
 - [cargo-scarlet bundleへの組込](docs/BUNDLE.md)
 - [forkへの移行と各commit](docs/COMPONENT-FORKS.md)

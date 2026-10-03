@@ -68,7 +68,8 @@ def input_key(config=''):
     for name, content in sorted(os.environ.items()):
         if name not in ignored and (name.startswith(('EASYRPG_', 'SCARLET_', 'CARGO_', 'RUST')) or name in flags):
             value('environment/' + name, content.encode())
-    for name in ('python3', 'git', 'cargo', 'rustc', 'cmake', 'ninja', 'meson', 'llvm-ar', 'llvm-nm'):
+    for name in ('python3', 'git', 'cargo', 'rustc', 'cmake', 'ninja', 'meson',
+                 'make', 'llvm-ar', 'llvm-nm', 'llvm-ranlib', 'llvm-strip', 'ld.lld'):
         executable = shutil.which(name)
         if executable is None:
             raise ValueError('Missing build tool: ' + name)

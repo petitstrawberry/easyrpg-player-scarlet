@@ -28,7 +28,8 @@ class SourceCacheTest(unittest.TestCase):
         (self.work / 'sources.lock.json').write_text(json.dumps({'git': [], 'archives': []}))
         tools = self.root / 'toolchain/bin'
         tools.mkdir(parents=True)
-        for name in ('cargo', 'rustc', 'cmake', 'ninja', 'meson', 'llvm-ar', 'llvm-nm'):
+        for name in ('cargo', 'rustc', 'cmake', 'ninja', 'meson', 'make',
+                     'llvm-ar', 'llvm-nm', 'llvm-ranlib', 'llvm-strip', 'ld.lld'):
             (tools / name).write_text('#!/bin/sh\nexit 0\n')
             (tools / name).chmod(0o755)
         (tools / 'python3').symlink_to(sys.executable)

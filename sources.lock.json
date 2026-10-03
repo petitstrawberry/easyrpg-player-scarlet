@@ -8,27 +8,33 @@
     },
     {
       "path": "Player",
-      "url": "https://github.com/EasyRPG/Player.git",
-      "commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
-      "patch": "player-native.patch"
-    },
-    {
-      "path": "Player-scarlet-ui",
-      "url": "https://github.com/EasyRPG/Player.git",
-      "commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153",
-      "patch": "player-scarlet-ui.patch"
+      "url": "https://github.com/petitstrawberry/Player.git",
+      "commit": "a08eb6bd0f0ffd15fa74b88812af16f90dd2b3a3",
+      "branch": "scarlet",
+      "upstream": {
+        "url": "https://github.com/EasyRPG/Player.git",
+        "commit": "e68fff4a13a3dd5d40678ae66ee60f85ccb04153"
+      }
     },
     {
       "path": "SDL2",
-      "url": "https://github.com/libsdl-org/SDL.git",
-      "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71",
-      "patch": "sdl2-native.patch"
+      "url": "https://github.com/petitstrawberry/SDL.git",
+      "commit": "b6d2226da883f565c251f66838336d4d0bf66d1d",
+      "branch": "scarlet",
+      "upstream": {
+        "url": "https://github.com/libsdl-org/SDL.git",
+        "commit": "5d249570393f7a37e037abf22cd6012a4cc56a71"
+      }
     },
     {
       "path": "liblcf",
-      "url": "https://github.com/EasyRPG/liblcf.git",
-      "commit": "6854310c3432e553fd4ae672ce861899c80c3bd0",
-      "patch": "liblcf-native-iconv.patch"
+      "url": "https://github.com/petitstrawberry/liblcf.git",
+      "commit": "61a95e445b55942f65539a59f5e5fda27754f5bc",
+      "branch": "scarlet",
+      "upstream": {
+        "url": "https://github.com/EasyRPG/liblcf.git",
+        "commit": "6854310c3432e553fd4ae672ce861899c80c3bd0"
+      }
     },
     {
       "path": "inih",
@@ -47,9 +53,13 @@
     },
     {
       "path": "deps/fmt",
-      "url": "https://github.com/fmtlib/fmt.git",
-      "commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21",
-      "patch": "fmt-no-wide.patch"
+      "url": "https://github.com/petitstrawberry/fmt.git",
+      "commit": "c679826fd6ee70da89fe6910f4c11f033b978c41",
+      "branch": "scarlet",
+      "upstream": {
+        "url": "https://github.com/fmtlib/fmt.git",
+        "commit": "40626af88bd7df9a5fb80be7b25ac85b122d6c21"
+      }
     }
   ],
   "archives": [

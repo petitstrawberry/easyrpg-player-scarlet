@@ -9,6 +9,8 @@ root = pathlib.Path(__file__).resolve().parent
 args = argparse.ArgumentParser()
 args.add_argument('--with-llvm', action='store_true', help='also fetch the large optional LLVM checkout')
 args.add_argument('--verify-only', action='store_true')
+args.add_argument('--local-git-root', type=pathlib.Path,
+    help='Use matching local Git mirrors for offline verification; never changes the pinned commits')
 a = args.parse_args()
 manifest = json.loads((root / 'sources.lock.json').read_text())
 
@@ -22,12 +24,17 @@ if a.with_llvm:
 for data in entries:
     directory = root / data['path']
     patch = root / 'evidence/patches' / data['patch'] if data.get('patch') else None
+    fetch_url = data['url']
+    if a.local_git_root:
+        mirror = a.local_git_root / data['url'].rstrip('/').rsplit('/', 1)[-1].removesuffix('.git')
+        if (mirror / '.git').is_dir():
+            fetch_url = str(mirror.resolve())
     if not directory.exists():
         if a.verify_only: raise SystemExit(f'Missing source: {directory}')
         directory.mkdir(parents=True)
         git('init', '-q', cwd=directory)
         git('remote', 'add', 'origin', data['url'], cwd=directory)
-        git('fetch', '-q', '--depth=1', 'origin', data['commit'], cwd=directory)
+        git('fetch', '-q', '--depth=1', fetch_url, data['commit'], cwd=directory)
         git('checkout', '-q', '--detach', 'FETCH_HEAD', cwd=directory)
         if patch:
             git('apply', '--check', str(patch), cwd=directory)

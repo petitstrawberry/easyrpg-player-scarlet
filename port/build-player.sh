@@ -32,10 +32,5 @@ cmake --fresh -S liblcf -B build-liblcf "${EASYRPG_CMAKE[@]}" -DSCARLET_USE_LIBC
   -DLIBLCF_ENABLE_TOOLS=OFF -DLIBLCF_ENABLE_TESTS=OFF -DLIBLCF_UPDATE_MIMEDB=OFF >evidence/liblcf-configure-current.log 2>&1
 cmake --build build-liblcf --parallel 2 >evidence/liblcf-build-current.log 2>&1
 cmake --install build-liblcf >evidence/liblcf-install-current.log 2>&1
-cmake --fresh -S Player -B build-player "${EASYRPG_CMAKE[@]}" -DSCARLET_USE_LIBCXX=ON \
-  -DBUILD_SHARED_LIBS=OFF -DPLAYER_TARGET_PLATFORM=SDL2 -DPLAYER_AUDIO_BACKEND=OFF \
-  -DPLAYER_WITH_FREETYPE=OFF -DPLAYER_WITH_HARFBUZZ=OFF -DPLAYER_WITH_LHASA=OFF \
-  -DPLAYER_WITH_NLOHMANN_JSON=OFF -DPLAYER_ENABLE_TESTS=OFF -DPLAYER_ENABLE_BENCHMARKS=OFF \
-  >evidence/player-configure-current.log 2>&1
-cmake --build build-player --parallel 2 >evidence/player-build-current.log 2>&1
-python3 port/mark-player.py
+bash port/build-audio-deps.sh
+bash port/build-player-unified.sh

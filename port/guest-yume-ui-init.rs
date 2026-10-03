@@ -7,6 +7,19 @@ fn main(){
     let info=Command::new("/bin/fixture-tool").args(["yume-info","/games/yume","3"]).output().unwrap();
     println!("YUME_PREFLIGHT status={:?} stdout={} stderr={}",info.status,String::from_utf8_lossy(&info.stdout),String::from_utf8_lossy(&info.stderr));
     if !info.status.success(){fail("Yume CP932/database preflight");}
+    let ui_mode=fs::read_to_string("/etc/yume-ui-mode").unwrap_or_else(|_|"scarletui".into());
+    let mode_test=std::path::Path::new("/etc/yume-mode-test").exists();
+    if mode_test {
+        for variable in ["EASYRPG_UI","EASYRPG_AUDIO"] {
+            let output=Command::new("/bin/easyrpg-player").arg("--version")
+                .env("EASYRPG_UI","scarletui").env("EASYRPG_AUDIO","sas")
+                .env(variable,"typo").output().unwrap();
+            if output.status.code()!=Some(2)||!String::from_utf8_lossy(&output.stderr).contains(variable) {
+                fail("invalid environment mode accepted");
+            }
+            println!("YUME_ENV_INVALID_OK variable={variable} code=2");
+        }
+    }
     let audio_test=std::path::Path::new("/etc/yume-audio-test").exists();
     let mut audio_server=if audio_test {Some(Command::new("/bin/sas").spawn().unwrap())}else{None};
     if let Some(server)=audio_server.as_mut() {
@@ -37,10 +50,13 @@ fn main(){
     for session in 1..=if save_test {2}else{1} {
         let output=fs::File::create("/tmp/yume-player.txt").unwrap();
         let mut command=Command::new("/bin/easyrpg-player");
-        command.args(["--project-path","/games/yume","--save-path","/tmp/yume-saves","--encoding","932","--fullscreen","--no-rtp","--no-vsync","--no-log-color","--seed","1"]);
-        if !audio_test {command.arg("--no-audio");}
+        command.args(["--project-path","/games/yume","--save-path","/tmp/yume-saves","--encoding","932","--no-rtp","--no-vsync","--no-log-color","--seed","1"]);
+        command.arg(if ui_mode=="sdl2" {"--window"}else{"--fullscreen"});
+        if !audio_test&&!mode_test {command.arg("--no-audio");}
         let mut player=command
             .env("SCARLET_UI_BACKEND",backend)
+            .env("EASYRPG_UI",&ui_mode).env("EASYRPG_AUDIO",if audio_test {"sas"}else{"off"})
+            .env("SDL_VIDEODRIVER","scarlet").env("SDL_RENDER_DRIVER","software")
             .env("EASYRPG_SCARLET_AUDIO_TRACE","1")
             .env("EASYRPG_SCARLET_UI_TRACE_INPUT","1")
             .env("HOME","/tmp/player-home").env("LANG","C").current_dir("/games/yume")

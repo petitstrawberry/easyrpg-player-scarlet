@@ -39,9 +39,10 @@ class SourceCacheTest(unittest.TestCase):
         self.runtime = self.root / 'toolchain/lib/rustlib/aarch64-unknown-scarlet/lib'
         self.runtime.mkdir(parents=True)
         (self.runtime / 'libstd.rlib').write_bytes(b'runtime-1')
-        self.native = self.root / 'project/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps'
-        self.native.mkdir(parents=True)
-        (self.native / 'libnative.rlib').write_bytes(b'native-1')
+        self.bridge = self.work / 'port/scarlet-ui'
+        self.bridge.mkdir()
+        (self.bridge / 'Cargo.toml').write_text('[package]\nname = "bridge"\nversion = "0.1.0"\n')
+        (self.bridge / 'Cargo.lock').write_text('# dependency-lock-1\n')
         llvm = self.root / 'llvm'
         (llvm / 'runtimes').mkdir(parents=True)
         (llvm / 'runtimes/CMakeLists.txt').write_text('llvm-1')
@@ -50,8 +51,7 @@ class SourceCacheTest(unittest.TestCase):
         subprocess.run(['git', '-C', str(llvm), '-c', 'user.name=Cache Test',
                         '-c', 'user.email=cache@example.invalid', 'commit', '-qm', 'fixture'], check=True)
         self.environment = dict(os.environ, SCARLET_RUST_TOOLCHAIN=str(self.root / 'toolchain'),
-                                SCARLET_PROBE_CC=str(tools / 'clang'), EASYRPG_LLVM_SOURCE=str(llvm),
-                                EASYRPG_EXISTING_PROJECT=str(self.root / 'project'))
+                                SCARLET_PROBE_CC=str(tools / 'clang'), EASYRPG_LLVM_SOURCE=str(llvm))
         for name in ('EASYRPG_BUNDLE_REBUILD', 'EASYRPG_BUNDLE_SHA256', 'EASYRPG_UNIFIED_SOURCE'):
             self.environment.pop(name, None)
         (tools / 'clang').write_text('#!/bin/sh\nexit 0\n')
@@ -74,7 +74,7 @@ class SourceCacheTest(unittest.TestCase):
             'echo "$((count+1))" > build-support/build-count\n'
             'if [[ -f port/fail ]]; then exit 9; fi\n'
             'mkdir -p dist; cp port/player.elf dist/easyrpg-player\n'
-            'if [[ -f port/change-input ]]; then echo changed >> "$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps/libnative.rlib"; fi\n')
+            'if [[ -f port/change-input ]]; then echo changed >> port/scarlet-ui/Cargo.lock; fi\n')
 
     def run_build(self, *, fail=False, config='', **environment):
         result = subprocess.run(['bash', str(self.work / 'bundle/build-source.sh'),
@@ -100,9 +100,9 @@ class SourceCacheTest(unittest.TestCase):
         self.run_build(CXXFLAGS='-O1')
         self.assertEqual(self.count(), 3)
 
-    def test_native_crate_and_target_runtime_changes_rebuild(self):
+    def test_bridge_lock_and_target_runtime_changes_rebuild(self):
         self.run_build()
-        (self.native / 'libnative.rlib').write_bytes(b'native-2')
+        (self.bridge / 'Cargo.lock').write_text('# dependency-lock-2\n')
         self.run_build()
         (self.runtime / 'libstd.rlib').write_bytes(b'runtime-2')
         self.run_build()
@@ -173,7 +173,9 @@ class SourceCacheTest(unittest.TestCase):
             build_source(self.work, project)
             self.assertEqual((old / 'build-support/build-count').read_text().strip(), '2')
             (self.work / 'port/new-input').write_text('compiler recipe change')
-            self.assertNotEqual(build_source(self.work, project), binary)
+            self.assertEqual(build_source(self.work, project), binary)
+            self.assertEqual((old / 'build-support/build-count').read_text().strip(), '3')
+            self.assertEqual((old / 'port/new-input').read_text(), 'compiler recipe change')
 
     def test_corrupt_missing_binary_and_stamp_rebuild(self):
         self.run_build()

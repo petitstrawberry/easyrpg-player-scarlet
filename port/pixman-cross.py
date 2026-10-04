@@ -5,7 +5,7 @@ root=pathlib.Path(__file__).resolve().parent.parent
 cc=os.environ['SCARLET_PROBE_CC']
 resource=subprocess.check_output([cc,'-print-resource-dir'],text=True).strip()
 rust=pathlib.Path(os.environ['SCARLET_RUST_TOOLCHAIN'])
-args=['-target','aarch64-none-elf','-ffreestanding','-fno-stack-protector','-nostdinc',
+args=['-target','aarch64-none-elf','-fPIC','-ffreestanding','-fno-stack-protector','-nostdinc',
       '-isystem',str(root/'Scarlet/user/lib/scarlet-libc/include'),'-isystem',resource+'/include']
 links=['-nostdlib','-static','-fuse-ld=lld','-Wl,-e,_start','-Wl,-z,max-page-size=4096',
        str(rust/'lib/rustlib/aarch64-unknown-scarlet/lib/scarlet-crt0.o'),'-Wl,--start-group',
@@ -24,6 +24,7 @@ endian = 'little'
 [properties]
 needs_exe_wrapper = true
 [built-in options]
+b_staticpic = true
 c_link_args = {links!r}
 '''
 (root/'build-support/pixman-cross.ini').write_text(text)

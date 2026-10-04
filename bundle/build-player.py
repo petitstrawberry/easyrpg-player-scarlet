@@ -15,23 +15,35 @@ def validate_player(binary):
     if len(data) < 64 or data[:8] != b'\x7fELF\x02\x01\x01\x53':
         raise ValueError('expected a 64-bit little-endian Scarlet ELF (OSABI 83)')
     header = struct.unpack_from('<16sHHIQQQIHHHHHH', data)
-    if header[1:4] != (2, 183, 1) or header[8] != 64:
-        raise ValueError('expected an AArch64 EXEC ELF')
+    if header[1] not in (2, 3) or header[2:4] != (183, 1) or header[8] != 64:
+        raise ValueError('expected an AArch64 executable ELF')
     entry, offset, size, count = header[4], header[5], header[9], header[10]
     if size != 56 or not count or offset < 64 or offset + size * count > len(data):
         raise ValueError('invalid ELF program header table')
     entry_ok = False
+    interpreter = None
+    dynamic = False
     for i in range(count):
         kind, flags, start, address, _, file_size, memory_size, _ = struct.unpack_from(
             '<IIQQQQQQ', data, offset + i * size)
-        if kind in (2, 3, 7):
-            raise ValueError('dynamic linkage, interpreter and TLS are unsupported by this bundle')
+        if kind == 7:
+            raise ValueError('TLS is unsupported by this bundle')
+        if kind == 2:
+            dynamic = True
+        if kind == 3:
+            if interpreter is not None or start + file_size > len(data):
+                raise ValueError('invalid ELF interpreter segment')
+            interpreter = data[start:start + file_size]
+            if interpreter != b'/bin/scarlet-ld\0':
+                raise ValueError('Player must use the native /bin/scarlet-ld interpreter')
         if kind == 1:
             if file_size > memory_size or start + file_size > len(data):
                 raise ValueError('invalid ELF load segment')
             entry_ok |= bool(flags & 1 and address <= entry < address + memory_size)
     if not entry_ok:
         raise ValueError('ELF entry is outside executable load segments')
+    if (dynamic or header[1] == 3) and interpreter is None:
+        raise ValueError('dynamic Player requires /bin/scarlet-ld')
     digest = hashlib.sha256(data).hexdigest()
     expected = os.environ.get('EASYRPG_BUNDLE_SHA256')
     if expected and digest != expected.lower():

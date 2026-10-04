@@ -3,7 +3,6 @@
 set -euo pipefail
 if [[ -n "${2:-}" ]]; then source "$2"; fi
 EASYRPG_BUNDLE_PROJECT="${3:-$PWD}"
-export EASYRPG_EXISTING_PROJECT="${EASYRPG_EXISTING_PROJECT:-$EASYRPG_BUNDLE_PROJECT}"
 EASYRPG_BUNDLE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$1"
 source env.sh
@@ -31,12 +30,9 @@ else
 fi
 export EASYRPG_LLVM_SOURCE
 test -d "$EASYRPG_LLVM_SOURCE/runtimes" || { echo "LLVM source has no runtimes directory: $EASYRPG_LLVM_SOURCE" >&2; exit 1; }
-test -d "$EASYRPG_EXISTING_PROJECT/.scarlet/cache/target/774b428ec77818cc/aarch64-unknown-scarlet/release/deps" || {
-  echo "ScarletUI crate cache not found in $EASYRPG_EXISTING_PROJECT; set EASYRPG_EXISTING_PROJECT to a project that contains it." >&2
-  exit 1
-}
 cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet
 cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet
+cargo fetch --locked --manifest-path port/scarlet-ui/Cargo.toml --target aarch64-unknown-scarlet
 EASYRPG_CACHE_KEY="$(python3 "$EASYRPG_BUNDLE_DIR/build-cache.py" key "${2:-}")"
 bash port/build-player.sh
 if [[ "$EASYRPG_CACHE_KEY" == "$(python3 "$EASYRPG_BUNDLE_DIR/build-cache.py" key "${2:-}")" ]]; then

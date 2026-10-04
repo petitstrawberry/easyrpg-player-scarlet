@@ -12,7 +12,7 @@ work = Path(sys.argv[1]).resolve()
 project = Path(sys.argv[2]).resolve()
 expected = json.loads((work / 'sources.lock.json').read_text())['external']['LLVM']['commit']
 roots = [work, project, *project.parents]
-for name in ('SCARLET_REPO_ROOT', 'EASYRPG_EXISTING_PROJECT'):
+for name in ('SCARLET_REPO_ROOT',):
     if os.environ.get(name):
         roots.append(Path(os.environ[name]).resolve())
 manifest = project / 'scarlet.toml'

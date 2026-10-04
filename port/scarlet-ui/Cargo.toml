@@ -1,0 +1,23 @@
+[package]
+name = "easyrpg-scarlet-ui"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+name = "easyrpg_scarlet_ui"
+path = "bridge.rs"
+crate-type = ["staticlib"]
+
+[dependencies]
+scarlet-ui-core = { git = "https://github.com/petitstrawberry/scarlet-ui", rev = "7136831fd071cdd38260d256b0768f080b14a73e" }
+scarlet-ui-platform-sws = { git = "https://github.com/petitstrawberry/scarlet-ui", rev = "7136831fd071cdd38260d256b0768f080b14a73e" }
+scarlet-ui-renderer-sgfx = { git = "https://github.com/petitstrawberry/scarlet-ui", rev = "7136831fd071cdd38260d256b0768f080b14a73e" }
+sws-client = { git = "https://github.com/petitstrawberry/Scarlet", rev = "b3d2a55740a3d2ca49daad0ec7baba233f706f7a", default-features = false, features = ["std"] }
+sas-client = { git = "https://github.com/petitstrawberry/Scarlet", rev = "b3d2a55740a3d2ca49daad0ec7baba233f706f7a", default-features = false, features = ["std"] }
+
+[profile.release]
+opt-level = 2
+panic = "abort"
+
+[workspace]

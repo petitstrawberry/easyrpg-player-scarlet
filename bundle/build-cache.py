@@ -85,12 +85,6 @@ def input_key(config=''):
     tree('rust-target', Path(os.environ['SCARLET_RUST_TOOLCHAIN']) / 'lib/rustlib/aarch64-unknown-scarlet')
     file('cargo-configuration', ROOT / 'cargo-home/config')
     file('cargo-configuration-toml', ROOT / 'cargo-home/config.toml')
-    native = Path(os.environ['EASYRPG_EXISTING_PROJECT']) / '.scarlet/cache/target/774b428ec77818cc'
-    for directory in (native / 'aarch64-unknown-scarlet/release/deps', native / 'release/deps'):
-        value('native-cache/' + str(directory), b'')
-        for library in sorted(directory.iterdir()) if directory.is_dir() else ():
-            if library.suffix in ('.rlib', '.a', '.so', '.dylib'):
-                file('native/' + str(library), library)
     manifest = json.loads((ROOT / 'sources.lock.json').read_text())
     for source in manifest['git']:
         # zlib's CMake recipe renames the shipped zconf.h to zconf.h.included

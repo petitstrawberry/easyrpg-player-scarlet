@@ -70,21 +70,14 @@ def build_source(repo, project):
     cache = project / '.scarlet/cache/easyrpg-player'
     work = cache / identity.hexdigest()[:16]
     if not work.exists() and cache.is_dir():
-        # Reuse an older workspace with exactly the same compiler recipe. A
-        # missing/stale success stamp still requires a build; this only avoids
-        # fetching all sources and throwing away existing compiler outputs.
+        # The source lock identifies compatible workspaces. Recipe updates
+        # invalidate the finished-artifact key; Cargo and Ninja rebuild changed
+        # compiler inputs in place, without downloading identical sources again.
         for candidate in sorted(cache.iterdir()):
             if not candidate.is_dir():
                 continue
-            paths = []
-            for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port', 'bundle'):
-                source = candidate / name
-                paths.extend(sorted(source.rglob('*')) if source.is_dir() else [source])
-            existing = {path.relative_to(candidate): path.read_bytes() for path in paths
-                        if path.is_file() and '__pycache__' not in path.parts
-                        and path.suffix != '.pyc' and path.name != '.DS_Store'
-                        and path.relative_to(candidate) not in controls}
-            if existing == dict(recipe):
+            lock = candidate / 'sources.lock.json'
+            if lock.is_file() and lock.read_bytes() == (repo / 'sources.lock.json').read_bytes():
                 work = candidate
                 break
     work.mkdir(parents=True, exist_ok=True)

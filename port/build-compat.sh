@@ -5,7 +5,7 @@ source env.sh
 : "${EASYRPG_LLVM_SOURCE:?Set to the LLVM source used by the Scarlet runtime}"
 EASYRPG_CLANG_RESOURCE="$($SCARLET_PROBE_CC -print-resource-dir)"
 mkdir -p build-support/compat sysroot/lib
-EASYRPG_COMPAT_FLAGS=(-target aarch64-none-elf -ffreestanding -fno-builtin -fno-stack-protector -nostdinc -isystem "$PWD/Scarlet/user/lib/scarlet-libc/include" -isystem "$EASYRPG_CLANG_RESOURCE/include" -O2)
+EASYRPG_COMPAT_FLAGS=(-target aarch64-none-elf -fPIC -ffreestanding -fno-builtin -fno-stack-protector -nostdinc -isystem "$PWD/Scarlet/user/lib/scarlet-libc/include" -isystem "$EASYRPG_CLANG_RESOURCE/include" -O2)
 "$SCARLET_PROBE_CC" "${EASYRPG_COMPAT_FLAGS[@]}" -std=c11 -Wall -Wextra -Werror -c port/native-locale.c -o build-support/compat/locale.o >build-support/compat/locale-build.log 2>&1
 "$SCARLET_PROBE_CC" "${EASYRPG_COMPAT_FLAGS[@]}" -std=c++17 -fno-exceptions -fno-rtti \
   -I "$EASYRPG_LLVM_SOURCE/libc" -DLIBC_NAMESPACE=scarlet_format -DLIBC_FULL_BUILD \

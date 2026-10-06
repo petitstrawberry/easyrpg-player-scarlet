@@ -10,7 +10,7 @@ cargo build --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml \
 cmake --fresh -S "$EASYRPG_LLVM_SOURCE/runtimes" -B build-libcxx -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/port/scarlet-aarch64.cmake" \
   -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$PWD/sysroot" \
-  -DLLVM_ENABLE_RUNTIMES=libcxx -DLIBCXX_CXX_ABI=none \
+  -DLLVM_ENABLE_RUNTIMES=libcxx -DLLVM_ENABLE_PIC=ON -DLIBCXX_CXX_ABI=none \
   -DLIBCXX_ENABLE_SHARED=OFF -DLIBCXX_ENABLE_STATIC=ON \
   -DLIBCXX_SHARED_OUTPUT_NAME=cxx-shared-disabled \
   -DLIBCXX_ENABLE_EXCEPTIONS=OFF -DLIBCXX_ENABLE_RTTI=OFF \

@@ -11,6 +11,7 @@ mkdir -p build-support/player
 cmake -S "$EASYRPG_UNIFIED_SOURCE" -B build-player-unified -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/port/scarlet-aarch64.cmake" -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX="$PWD/sysroot" -DSCARLET_USE_LIBCXX=ON -DBUILD_SHARED_LIBS=OFF \
+  -DCMAKE_PROJECT_TOP_LEVEL_INCLUDES="$PWD/port/scarlet-player-link.cmake" \
   -DPLAYER_TARGET_PLATFORM=Scarlet -DSCARLET_UI_BRIDGE="$PWD/build-player-ui-bridge/libeasyrpg_scarlet_ui.a" \
   -DSCARLET_AUDIO_PROBE_SOURCE= \
   -DPLAYER_AUDIO_BACKEND=ScarletUI -DPLAYER_WITH_FREETYPE=OFF -DPLAYER_WITH_HARFBUZZ=OFF \

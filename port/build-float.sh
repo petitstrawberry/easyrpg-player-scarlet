@@ -6,7 +6,7 @@ source env.sh
 EASYRPG_CLANG_RESOURCE="$($SCARLET_PROBE_CC -print-resource-dir)"
 mkdir -p build-support/float sysroot/lib
 "$SCARLET_PROBE_CC" -target aarch64-none-elf -std=c++17 -ffreestanding \
-  -fno-builtin -fno-stack-protector -fno-exceptions -fno-rtti -nostdinc \
+  -fPIC -fno-builtin -fno-stack-protector -fno-exceptions -fno-rtti -nostdinc \
   -isystem "$EASYRPG_CLANG_RESOURCE/include" \
   -isystem "$PWD/Scarlet/user/lib/scarlet-libc/include" \
   -I "$EASYRPG_LLVM_SOURCE/libc" -DLIBC_NAMESPACE=scarlet_float -DLIBC_FULL_BUILD \

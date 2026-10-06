@@ -9,4 +9,5 @@ export PATH="$SCARLET_RUST_TOOLCHAIN/bin:$PATH"
 export SCARLET_RUST_TOOLCHAIN SCARLET_PROBE_CC
 export CARGO_HOME="$EASYRPG_ROOT/cargo-home"
 export CARGO_TARGET_DIR="$EASYRPG_ROOT/target"
+export CARGO_ENCODED_RUSTFLAGS=$'--cfg\x1fgetrandom_backend="custom"\x1f-C\x1ftarget-feature=+crt-static\x1f-C\x1frelocation-model=pic'
 mkdir -p "$CARGO_HOME" "$CARGO_TARGET_DIR" "$EASYRPG_ROOT/build-support"

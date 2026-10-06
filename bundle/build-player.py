@@ -15,23 +15,35 @@ def validate_player(binary):
     if len(data) < 64 or data[:8] != b'\x7fELF\x02\x01\x01\x53':
         raise ValueError('expected a 64-bit little-endian Scarlet ELF (OSABI 83)')
     header = struct.unpack_from('<16sHHIQQQIHHHHHH', data)
-    if header[1:4] != (2, 183, 1) or header[8] != 64:
-        raise ValueError('expected an AArch64 EXEC ELF')
+    if header[1] not in (2, 3) or header[2:4] != (183, 1) or header[8] != 64:
+        raise ValueError('expected an AArch64 executable ELF')
     entry, offset, size, count = header[4], header[5], header[9], header[10]
     if size != 56 or not count or offset < 64 or offset + size * count > len(data):
         raise ValueError('invalid ELF program header table')
     entry_ok = False
+    interpreter = None
+    dynamic = False
     for i in range(count):
         kind, flags, start, address, _, file_size, memory_size, _ = struct.unpack_from(
             '<IIQQQQQQ', data, offset + i * size)
-        if kind in (2, 3, 7):
-            raise ValueError('dynamic linkage, interpreter and TLS are unsupported by this bundle')
+        if kind == 7:
+            raise ValueError('TLS is unsupported by this bundle')
+        if kind == 2:
+            dynamic = True
+        if kind == 3:
+            if interpreter is not None or start + file_size > len(data):
+                raise ValueError('invalid ELF interpreter segment')
+            interpreter = data[start:start + file_size]
+            if interpreter != b'/bin/scarlet-ld\0':
+                raise ValueError('Player must use the native /bin/scarlet-ld interpreter')
         if kind == 1:
             if file_size > memory_size or start + file_size > len(data):
                 raise ValueError('invalid ELF load segment')
             entry_ok |= bool(flags & 1 and address <= entry < address + memory_size)
     if not entry_ok:
         raise ValueError('ELF entry is outside executable load segments')
+    if (dynamic or header[1] == 3) and interpreter is None:
+        raise ValueError('dynamic Player requires /bin/scarlet-ld')
     digest = hashlib.sha256(data).hexdigest()
     expected = os.environ.get('EASYRPG_BUNDLE_SHA256')
     if expected and digest != expected.lower():
@@ -58,21 +70,14 @@ def build_source(repo, project):
     cache = project / '.scarlet/cache/easyrpg-player'
     work = cache / identity.hexdigest()[:16]
     if not work.exists() and cache.is_dir():
-        # Reuse an older workspace with exactly the same compiler recipe. A
-        # missing/stale success stamp still requires a build; this only avoids
-        # fetching all sources and throwing away existing compiler outputs.
+        # The source lock identifies compatible workspaces. Recipe updates
+        # invalidate the finished-artifact key; Cargo and Ninja rebuild changed
+        # compiler inputs in place, without downloading identical sources again.
         for candidate in sorted(cache.iterdir()):
             if not candidate.is_dir():
                 continue
-            paths = []
-            for name in ('env.sh', 'fetch-sources.py', 'sources.lock.json', 'port', 'bundle'):
-                source = candidate / name
-                paths.extend(sorted(source.rglob('*')) if source.is_dir() else [source])
-            existing = {path.relative_to(candidate): path.read_bytes() for path in paths
-                        if path.is_file() and '__pycache__' not in path.parts
-                        and path.suffix != '.pyc' and path.name != '.DS_Store'
-                        and path.relative_to(candidate) not in controls}
-            if existing == dict(recipe):
+            lock = candidate / 'sources.lock.json'
+            if lock.is_file() and lock.read_bytes() == (repo / 'sources.lock.json').read_bytes():
                 work = candidate
                 break
     work.mkdir(parents=True, exist_ok=True)

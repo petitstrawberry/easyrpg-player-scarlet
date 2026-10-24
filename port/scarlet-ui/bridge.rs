@@ -54,6 +54,13 @@ impl Ui {
             !self.fullscreen, self.title, layout.offset().x, layout.offset().y,
             layout.decoration_size().width, layout.decoration_size().height, view.get_corner_radius());
     }
+    fn fullscreen_changed(&mut self, fullscreen: bool) {
+        self.fullscreen = fullscreen;
+        self.rebuild_chrome();
+        self.update_viewport();
+        println!("SCARLET_UI_FULLSCREEN fullscreen={fullscreen}");
+        self.events.push_back(UiEvent {kind: 4, value: fullscreen as i32, code: 0});
+    }
     fn window_action(&mut self, action: WindowEvent) {
         println!("SCARLET_UI_WINDOW_ACTION {action:?}");
         let result = match action {
@@ -102,13 +109,14 @@ impl Ui {
                     self.events.push_back(UiEvent {kind: 3, ..Default::default()});
                 }
                 Event::Resize {width,height} => configured_size = Some((width,height)),
-                Event::FullscreenChanged {fullscreen} => {
-                    self.fullscreen = fullscreen;
-                    self.rebuild_chrome();
-                    self.update_viewport();
-                    println!("SCARLET_UI_FULLSCREEN fullscreen={fullscreen}");
-                    self.events.push_back(UiEvent {kind: 4, value: fullscreen as i32, code: 0});
+                Event::FullscreenConfigure {width,height,fullscreen} => {
+                    // The combined event replaces separate state/resize events.
+                    // Acknowledge its backing extent in this pump before paint;
+                    // otherwise SWS keeps the old transition frame indefinitely.
+                    self.fullscreen_changed(fullscreen);
+                    configured_size = Some((width,height));
                 }
+                Event::FullscreenChanged {fullscreen} => self.fullscreen_changed(fullscreen),
                 Event::Window(action) => self.window_action(action),
                 Event::Mouse(_) | Event::Focus(_) => {
                     // Existing Window handles hit testing, hover, close,
@@ -124,7 +132,7 @@ impl Ui {
         // Configure changes the managed extent; resize acknowledges it and
         // replaces the SWS backing allocation before a new SGFX target is used.
         if let Some((width,height)) = configured_size {
-            if let Err(error) = self.window.resize(width,height) {
+            if let Err(error) = self.window.apply_resize(width,height) {
                 eprintln!("SCARLET_UI_CONFIGURE_FAILED {error:?}");
                 self.failed = true;
             }

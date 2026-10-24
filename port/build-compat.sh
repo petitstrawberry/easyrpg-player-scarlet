@@ -12,7 +12,11 @@ EASYRPG_COMPAT_FLAGS=(-target aarch64-none-elf -fPIC -ffreestanding -fno-builtin
   -DLIBC_ERRNO_MODE=6 -DLIBC_COPT_USE_C_ASSERT -DLIBC_COPT_PRINTF_DISABLE_STRERROR \
   -DNDEBUG -MMD -MF build-support/compat/dependencies.d \
   -c port/native-format.cpp -o build-support/compat/format.o >build-support/compat/format-build.log 2>&1
-llvm-ar crs sysroot/lib/libscarlet_compat.a build-support/compat/{locale,format}.o
+# Integer float rounding is supplied by the pinned native SDK companion.
+"$SCARLET_PROBE_CC" "${EASYRPG_COMPAT_FLAGS[@]}" -std=c11 -Wall -Wextra -Werror \
+  -c ScarletSDK/scarlet-libc/native/lrint.c -o build-support/compat/lrint.o \
+  >build-support/compat/lrint-build.log 2>&1
+llvm-ar crs sysroot/lib/libscarlet_compat.a build-support/compat/{locale,format,lrint}.o
 for EASYRPG_JUMP in setjmp longjmp; do
   "$SCARLET_PROBE_CC" "${EASYRPG_COMPAT_FLAGS[@]}" -std=c++17 -fno-exceptions -fno-rtti \
     -I "$EASYRPG_LLVM_SOURCE/libc" -DLIBC_NAMESPACE=scarlet_jump -DLIBC_FULL_BUILD \

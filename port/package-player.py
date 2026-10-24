@@ -27,9 +27,15 @@ with tempfile.TemporaryDirectory(prefix='.player-', dir=dist) as temporary:
         raise SystemExit('Player must be an AArch64 PIE before packaging')
     if before['interpreter'] != '/bin/scarlet-ld':
         raise SystemExit('Player must use the native /bin/scarlet-ld interpreter')
-    imports = {symbol['name'] for symbol in before['undefined_relocated_symbols']}
-    if imports - {'dlopen', 'dlsym', 'dlclose', 'dlerror'}:
-        raise SystemExit(f'Player contains unsupported imports: {sorted(imports)}')
+    # scarlet-ld supplies the SDK C runtime's optional inherited environment.
+    # Keep this exception weak-only; arbitrary or required data imports remain errors.
+    unsupported = {
+        symbol['name'] for symbol in before['undefined_relocated_symbols']
+        if symbol['name'] not in {'dlopen', 'dlsym', 'dlclose', 'dlerror'}
+        and not (symbol['name'] == 'environ' and symbol['binding'] == 'WEAK')
+    }
+    if unsupported:
+        raise SystemExit(f'Player contains unsupported imports: {sorted(unsupported)}')
     if any(before[key] for key in ('needed', 'tls', 'textrel', 'relr', 'symbol_versioning')):
         raise SystemExit('Player contains unsupported runtime dependencies')
     marked = bytearray(raw)

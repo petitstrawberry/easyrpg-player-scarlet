@@ -2,6 +2,8 @@
 // Display adapter, using ScarletUI's existing SWS and SGFX paint backends.
 // Player still draws RPG Maker's small framebuffer; the backend scales it.
 mod audio;
+mod presentation;
+use presentation::present_error;
 use scarlet_ui_core::{buffer::Buffer, color::Color, element::{Element, LayoutConstraints, UpdateResult},
     event::{Event, FocusEvent, Phase, WindowEvent}, geometry::{Point, Rect, Size},
     platform::{PlatformWindow, WindowDecoration, WindowPlacement},
@@ -153,6 +155,7 @@ fn paint_chrome<'a>(element: &'a dyn Element, ctx: &mut PaintContext<'a>, origin
     if clip.is_some() {ctx.pop_clip();}
 }
 
+
 #[unsafe(no_mangle)]
 pub extern "C" fn ep_scarlet_ui_open(width: u32, height: u32, fullscreen: i32) -> *mut Ui {
     if width == 0 || height == 0 || width > 4096 || height > 4096 { return std::ptr::null_mut(); }
@@ -263,7 +266,7 @@ pub unsafe extern "C" fn ep_scarlet_ui_present(ui: *mut Ui, pixels: *const u8,
     match ui.backend.as_mut().unwrap().render(&paint, clear, None, None) {
         Ok(BackendFrame::External) => {}
         Ok(BackendFrame::Cpu {buffer}) => ui.window.present(buffer),
-        Err(error) => {eprintln!("SCARLET_UI_PRESENT_FAILED frame={} {error:?}",ui.frames);ui.failed=true;return -1;}
+        Err(error) => return present_error(&mut ui.failed, ui.frames, error),
     }
     ui.frames += 1;
     ui.upload_bytes += u64::from(width)*u64::from(height)*4;

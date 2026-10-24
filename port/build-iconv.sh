@@ -9,7 +9,7 @@ cd build-iconv
 EASYRPG_RESOURCE="$($SCARLET_PROBE_CC -print-resource-dir)"
 CC="$SCARLET_PROBE_CC --target=aarch64-none-elf" AR="$(command -v llvm-ar)" \
 RANLIB="$(command -v llvm-ranlib)" NM="$(command -v llvm-nm)" LD="$(command -v ld.lld)" \
-CFLAGS="-O2 -fPIC -ffreestanding -fno-stack-protector -nostdinc -isystem $PWD/../Scarlet/user/lib/scarlet-libc/include -isystem $EASYRPG_RESOURCE/include" \
+CFLAGS="-O2 -fPIC -ffreestanding -fno-stack-protector -nostdinc -isystem $PWD/../ScarletSDK/scarlet-libc/include -isystem $EASYRPG_RESOURCE/include" \
 LDFLAGS="-nostdlib -static -fuse-ld=lld -Wl,-e,_start" \
 LIBS="$SCARLET_RUST_TOOLCHAIN/lib/rustlib/aarch64-unknown-scarlet/lib/scarlet-crt0.o -Wl,--start-group $PWD/../sysroot/lib/libscarlet_compat.a $PWD/../sysroot/lib/libscarlet_float.a $PWD/../sysroot/lib/libscarlet_c.a -Wl,--end-group" \
 ../deps/libiconv-1.18/configure --build=aarch64-apple-darwin --host=aarch64-none-elf \

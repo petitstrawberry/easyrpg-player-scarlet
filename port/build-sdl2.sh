@@ -7,7 +7,7 @@ bash port/build-float.sh
 bash port/build-compat.sh
 unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH OBJC_INCLUDE_PATH
 mkdir -p build-support/sdl sysroot/lib sysroot/include
-cargo build --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml \
+cargo build --manifest-path ScarletSDK/scarlet-libc/Cargo.toml \
   --target aarch64-unknown-scarlet --features external-format --release --offline > build-support/sdl/libc-build.log 2>&1
 cargo build --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml \
   --target aarch64-unknown-scarlet --release --offline > build-support/sdl/sws-build.log 2>&1

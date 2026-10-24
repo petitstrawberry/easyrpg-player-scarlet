@@ -6,7 +6,7 @@ cc=os.environ['SCARLET_PROBE_CC']
 resource=subprocess.check_output([cc,'-print-resource-dir'],text=True).strip()
 rust=pathlib.Path(os.environ['SCARLET_RUST_TOOLCHAIN'])
 args=['-target','aarch64-none-elf','-fPIC','-ffreestanding','-fno-stack-protector','-nostdinc',
-      '-isystem',str(root/'Scarlet/user/lib/scarlet-libc/include'),'-isystem',resource+'/include']
+      '-isystem',str(root/'ScarletSDK/scarlet-libc/include'),'-isystem',resource+'/include']
 links=['-nostdlib','-static','-fuse-ld=lld','-Wl,-e,_start','-Wl,-z,max-page-size=4096',
        str(rust/'lib/rustlib/aarch64-unknown-scarlet/lib/scarlet-crt0.o'),'-Wl,--start-group',
        str(root/'sysroot/lib/libscarlet_compat.a'),str(root/'sysroot/lib/libscarlet_float.a'),

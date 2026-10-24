@@ -8,7 +8,7 @@ mkdir -p build-support/float sysroot/lib
 "$SCARLET_PROBE_CC" -target aarch64-none-elf -std=c++17 -ffreestanding \
   -fPIC -fno-builtin -fno-stack-protector -fno-exceptions -fno-rtti -nostdinc \
   -isystem "$EASYRPG_CLANG_RESOURCE/include" \
-  -isystem "$PWD/Scarlet/user/lib/scarlet-libc/include" \
+  -isystem "$PWD/ScarletSDK/scarlet-libc/include" \
   -I "$EASYRPG_LLVM_SOURCE/libc" -DLIBC_NAMESPACE=scarlet_float -DLIBC_FULL_BUILD \
   -O2 -MMD -MF build-support/float/dependencies.d \
   -c port/strtofloat.cpp -o build-support/float/strtofloat.o \

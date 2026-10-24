@@ -92,7 +92,7 @@ def input_key(config=''):
         # to this CMake build; counting its removal prevents the first cache hit.
         scopes = ('.', ':!zconf.h') if source['path'] == 'deps/zlib' else ('.',)
         git_tree('source/' + source['path'], ROOT / source['path'], scopes)
-    for path in (ROOT / 'Scarlet/user/lib/scarlet-libc/Cargo.lock',
+    for path in (ROOT / 'ScarletSDK/scarlet-libc/Cargo.lock',
                  ROOT / 'Scarlet/user/lib/sws-client-c/Cargo.lock'):
         file('rust-dependency-lock/' + str(path.relative_to(ROOT)), path)
     for source in manifest['archives']:

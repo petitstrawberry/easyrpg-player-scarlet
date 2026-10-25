@@ -68,7 +68,7 @@
     {
       "path": "ScarletUI",
       "url": "https://github.com/petitstrawberry/scarlet-ui.git",
-      "commit": "775e42f502f4e150bb614bbe2c1ed76d46530484"
+      "commit": "b6a7bec8bc33b2abbf8dda1397529ab836e91ead"
     }
   ],
   "archives": [
@@ -96,7 +96,7 @@
   "external": {
     "SGFX": {
       "url": "https://github.com/petitstrawberry/sgfx.git",
-      "commit": "35c1967ba3193d1ae871efd394398e71d6d03814"
+      "commit": "0ee6b41669904ced227f01cc435933c646a60c75"
     },
     "LLVM": {
       "url": "https://github.com/petitstrawberry/llvm-project.git",

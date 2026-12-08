@@ -92,3 +92,15 @@ The executable is written to `dist/easyrpg-player`. Build directories, compiler 
 use `--local-git-root /path/to/mirrors`; archive downloads must already be cached under `downloads/`.
 An optional `--with-llvm` fetches the pinned LLVM source into `deps/llvm-project`.
 Set `EASYRPG_LLVM_SOURCE` to that path before building.
+
+## Build with Nix
+
+On an Apple Silicon Mac, the flake builds the same Player without a development shell:
+
+```sh
+nix build .#scarlet-aarch64
+```
+
+It fetches every source pinned in [sources.lock.json](../sources.lock.json), including the LLVM
+source, vendors the locked Cargo dependencies, and runs `port/build-player.sh` offline. The result
+holds `bin/easyrpg-player`, the tree this bundle installs, for Scarlet images to compose.

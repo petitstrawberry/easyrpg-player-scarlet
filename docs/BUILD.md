@@ -2,8 +2,8 @@
 
 ## Requirements
 
-The source build targets AArch64 Scarlet and currently uses the existing Apple Silicon Mac
-development environment. Run it from a Scarlet development shell with these tools on `PATH`:
+The source build targets AArch64 Scarlet from a macOS or Linux host. Run it from a Scarlet
+development shell with these tools on `PATH`:
 
 - Python 3.12 or newer, Git and Bash
 - CMake, Ninja, Meson, Make and pkg-config
@@ -95,7 +95,7 @@ Set `EASYRPG_LLVM_SOURCE` to that path before building.
 
 ## Build with Nix
 
-On an Apple Silicon Mac, the flake builds the same Player without a development shell:
+On macOS or Linux, the flake builds the same Player without a development shell:
 
 ```sh
 nix build .#scarlet-aarch64

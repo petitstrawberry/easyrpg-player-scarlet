@@ -19,8 +19,11 @@
     { nixpkgs, scarlet-rust-nix, ... }:
     let
       lib = nixpkgs.lib;
-      # docs/BUILD.md: the source build runs on Apple Silicon Macs.
-      systems = [ "aarch64-darwin" ];
+      systems = [
+        "aarch64-darwin"
+        "aarch64-linux"
+        "x86_64-linux"
+      ];
       manifest = lib.importJSON ./sources.lock.json;
       # Every pinned Git source is on GitHub; fetch each as a tarball.
       github =
@@ -98,6 +101,8 @@
             # port/scarlet-aarch64.cmake finds packages under its sysroot by
             # re-rooting the system prefix "/", which Nixpkgs' CMake drops.
             CMAKE_PREFIX_PATH = "/";
+            # Every Cargo source is vendored.
+            CARGO_NET_OFFLINE = "true";
             # port/build-player.sh, from a workspace laid out as
             # fetch-sources.py leaves it.
             buildPhase = ''

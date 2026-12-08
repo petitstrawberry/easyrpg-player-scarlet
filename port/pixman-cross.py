@@ -15,7 +15,7 @@ text=f'''[binaries]
 c = {[cc]+args!r}
 ar = {shutil.which('llvm-ar')!r}
 strip = {shutil.which('llvm-strip')!r}
-pkg-config = '/usr/bin/false'
+pkg-config = {shutil.which('false')!r}
 [host_machine]
 system = 'scarlet'
 cpu_family = 'aarch64'

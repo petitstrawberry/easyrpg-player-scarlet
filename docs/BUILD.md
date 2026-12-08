@@ -79,7 +79,7 @@ Then run from the repository root:
 
 ```sh
 python3 fetch-sources.py
-bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet'
+bash -c 'source env.sh; cargo fetch --manifest-path ScarletSDK/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet'
 bash -c 'source env.sh; cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet'
 bash -c 'source env.sh; cargo fetch --locked --manifest-path port/scarlet-ui/Cargo.toml --target aarch64-unknown-scarlet'
 bash port/build-player.sh

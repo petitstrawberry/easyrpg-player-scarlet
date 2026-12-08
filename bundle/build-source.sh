@@ -30,7 +30,7 @@ else
 fi
 export EASYRPG_LLVM_SOURCE
 test -d "$EASYRPG_LLVM_SOURCE/runtimes" || { echo "LLVM source has no runtimes directory: $EASYRPG_LLVM_SOURCE" >&2; exit 1; }
-cargo fetch --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet
+cargo fetch --manifest-path ScarletSDK/scarlet-libc/Cargo.toml --target aarch64-unknown-scarlet
 cargo fetch --manifest-path Scarlet/user/lib/sws-client-c/Cargo.toml --target aarch64-unknown-scarlet
 cargo fetch --locked --manifest-path port/scarlet-ui/Cargo.toml --target aarch64-unknown-scarlet
 EASYRPG_CACHE_KEY="$(python3 "$EASYRPG_BUNDLE_DIR/build-cache.py" key "${2:-}")"

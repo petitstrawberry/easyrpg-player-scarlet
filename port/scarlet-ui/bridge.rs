@@ -2,6 +2,8 @@
 // Display adapter, using ScarletUI's existing SWS and SGFX paint backends.
 // Player still draws RPG Maker's small framebuffer; the backend scales it.
 mod audio;
+mod presentation;
+use presentation::present_error;
 use scarlet_ui_core::{buffer::Buffer, color::Color, element::{Element, LayoutConstraints, UpdateResult},
     event::{Event, FocusEvent, Phase, WindowEvent}, geometry::{Point, Rect, Size},
     platform::{PlatformWindow, WindowDecoration, WindowPlacement},
@@ -27,6 +29,8 @@ pub struct Ui {
     chrome: Box<dyn Element>,
     title: String,
     fullscreen: bool,
+    frame_pacing: bool,
+    frame_ready: bool,
     failed: bool,
     trace_input: bool,
     frames: u64,
@@ -51,6 +55,13 @@ impl Ui {
         println!("SCARLET_UI_CHROME decorated={} title={:?} content_offset={:.0},{:.0} decoration_size={:.0},{:.0} corner_radius={} transparent_surface=true",
             !self.fullscreen, self.title, layout.offset().x, layout.offset().y,
             layout.decoration_size().width, layout.decoration_size().height, view.get_corner_radius());
+    }
+    fn fullscreen_changed(&mut self, fullscreen: bool) {
+        self.fullscreen = fullscreen;
+        self.rebuild_chrome();
+        self.update_viewport();
+        println!("SCARLET_UI_FULLSCREEN fullscreen={fullscreen}");
+        self.events.push_back(UiEvent {kind: 4, value: fullscreen as i32, code: 0});
     }
     fn window_action(&mut self, action: WindowEvent) {
         println!("SCARLET_UI_WINDOW_ACTION {action:?}");
@@ -100,13 +111,15 @@ impl Ui {
                     self.events.push_back(UiEvent {kind: 3, ..Default::default()});
                 }
                 Event::Resize {width,height} => configured_size = Some((width,height)),
-                Event::FullscreenChanged {fullscreen} => {
-                    self.fullscreen = fullscreen;
-                    self.rebuild_chrome();
-                    self.update_viewport();
-                    println!("SCARLET_UI_FULLSCREEN fullscreen={fullscreen}");
-                    self.events.push_back(UiEvent {kind: 4, value: fullscreen as i32, code: 0});
+                Event::FrameReady {..} => self.frame_ready = true,
+                Event::FullscreenConfigure {width,height,fullscreen} => {
+                    // The combined event replaces separate state/resize events.
+                    // Acknowledge its backing extent in this pump before paint;
+                    // otherwise SWS keeps the old transition frame indefinitely.
+                    self.fullscreen_changed(fullscreen);
+                    configured_size = Some((width,height));
                 }
+                Event::FullscreenChanged {fullscreen} => self.fullscreen_changed(fullscreen),
                 Event::Window(action) => self.window_action(action),
                 Event::Mouse(_) | Event::Focus(_) => {
                     // Existing Window handles hit testing, hover, close,
@@ -122,9 +135,13 @@ impl Ui {
         // Configure changes the managed extent; resize acknowledges it and
         // replaces the SWS backing allocation before a new SGFX target is used.
         if let Some((width,height)) = configured_size {
-            if let Err(error) = self.window.resize(width,height) {
+            if let Err(error) = self.window.apply_resize(width,height) {
                 eprintln!("SCARLET_UI_CONFIGURE_FAILED {error:?}");
                 self.failed = true;
+            } else {
+                // Like the standard runner, a configure grants a replacement
+                // frame even while a callback for the old backing is pending.
+                self.frame_ready = true;
             }
         }
         // An independent subscription preserves physical keys (including the
@@ -153,6 +170,7 @@ fn paint_chrome<'a>(element: &'a dyn Element, ctx: &mut PaintContext<'a>, origin
     if clip.is_some() {ctx.pop_clip();}
 }
 
+
 #[unsafe(no_mangle)]
 pub extern "C" fn ep_scarlet_ui_open(width: u32, height: u32, fullscreen: i32) -> *mut Ui {
     if width == 0 || height == 0 || width > 4096 || height > 4096 { return std::ptr::null_mut(); }
@@ -171,10 +189,12 @@ pub extern "C" fn ep_scarlet_ui_open(width: u32, height: u32, fullscreen: i32) -
         let renderer = window.renderer_backend();
         println!("SCARLET_UI_OPEN renderer={renderer:?} compositor={:?} source={}x{}",window.compositor_backend(),width,height);
         window.set_fullscreen(fullscreen != 0)?;
+        let frame_pacing = window.frame_callbacks_supported() && window.request_frame().is_ok();
         let mut ui = Ui {window, backend: Some(backend), input, events: VecDeque::new(),
             source: Arc::new(Buffer::from_dimensions(width,height)), fallback: None, size, scale,
             viewport: Rect::from_xywh(0.0,0.0,size.width,size.height), fullscreen: fullscreen != 0,
             chrome: Window::new(title.clone(), Spacer::new()).create_element(), title,
+            frame_pacing, frame_ready: !frame_pacing,
             failed: false, trace_input: std::env::var("EASYRPG_SCARLET_UI_TRACE_INPUT").as_deref() == Ok("1"),
             frames: 0, upload_bytes: 0, started: Instant::now(), paint_time: Duration::ZERO};
         ui.rebuild_chrome();
@@ -205,6 +225,9 @@ pub unsafe extern "C" fn ep_scarlet_ui_present(ui: *mut Ui, pixels: *const u8,
         || pitch < width*4 {return -1;}
     ui.pump();
     if ui.failed {return -1;}
+    // Keep Player's simulation/input clock running, but don't enter a blocking
+    // buffer wait while a native configure still needs to be acknowledged.
+    if ui.frame_pacing && !ui.frame_ready {return 0;}
     if ui.source.width() != width || ui.source.height() != height {
         ui.source = Arc::new(Buffer::from_dimensions(width,height));
         ui.update_viewport();
@@ -263,7 +286,14 @@ pub unsafe extern "C" fn ep_scarlet_ui_present(ui: *mut Ui, pixels: *const u8,
     match ui.backend.as_mut().unwrap().render(&paint, clear, None, None) {
         Ok(BackendFrame::External) => {}
         Ok(BackendFrame::Cpu {buffer}) => ui.window.present(buffer),
-        Err(error) => {eprintln!("SCARLET_UI_PRESENT_FAILED frame={} {error:?}",ui.frames);ui.failed=true;return -1;}
+        Err(error) => return present_error(&mut ui.failed, ui.frames, error),
+    }
+    if ui.frame_pacing {
+        ui.frame_ready = false;
+        if ui.window.request_frame().is_err() {
+            ui.frame_pacing = false;
+            ui.frame_ready = true;
+        }
     }
     ui.frames += 1;
     ui.upload_bytes += u64::from(width)*u64::from(height)*4;

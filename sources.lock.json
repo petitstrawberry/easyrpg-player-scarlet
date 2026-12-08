@@ -3,7 +3,12 @@
     {
       "path": "Scarlet",
       "url": "https://github.com/petitstrawberry/Scarlet.git",
-      "commit": "58e75a60f9456ce8138a0f713d49217f5f7d3d97"
+      "commit": "5d0fe3ac8c97289a28599bac22fca4ac26a5f9ca"
+    },
+    {
+      "path": "ScarletSDK",
+      "url": "https://github.com/petitstrawberry/scarlet-sdk.git",
+      "commit": "a071222231e8bbd96c1d54f38d99d1b27ec90805"
     },
     {
       "path": "Player",

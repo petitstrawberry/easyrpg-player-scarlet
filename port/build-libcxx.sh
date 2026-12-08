@@ -5,7 +5,7 @@ source env.sh
 : "${EASYRPG_LLVM_SOURCE:?Set to the LLVM source used by the Scarlet runtime}"
 bash port/build-float.sh
 bash port/build-compat.sh
-cargo build --manifest-path Scarlet/user/lib/scarlet-libc/Cargo.toml \
+cargo build --manifest-path ScarletSDK/scarlet-libc/Cargo.toml \
   --target aarch64-unknown-scarlet --features external-format --release --offline > build-support/cxx-libc-build.log 2>&1
 cmake --fresh -S "$EASYRPG_LLVM_SOURCE/runtimes" -B build-libcxx -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE="$PWD/port/scarlet-aarch64.cmake" \
